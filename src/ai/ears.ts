@@ -14,22 +14,36 @@ let loading: Promise<void> | undefined
 let nextId = 1
 const post = (m: ToEars, transfer: Transferable[] = []) => worker?.postMessage(m, transfer)
 
-export function loadEars(): Promise<void> {
+let progress = 0
+/** Whether someone is waiting. Loading ahead of time shows nothing, and says nothing if it fails. */
+let wanted = false
+
+/** Loads the recogniser. `ahead` is for before anyone has asked to talk. */
+export function loadEars({ ahead = false } = {}): Promise<void> {
+  if (!ahead && !wanted) {
+    wanted = true
+    if (loading && ears.get().status === "idle") ears.set({ status: "loading", progress })
+  }
   return (loading ??= new Promise<void>((resolve, reject) => {
-    ears.set({ status: "loading", progress: 0 })
+    progress = 0
+    if (wanted) ears.set({ status: "loading", progress })
     worker = new Worker(new URL("./ears.worker.ts", import.meta.url), { type: "module" })
     const fail = (message: string) => {
       console.error("Speech recognition:", message)
       worker?.terminate()
       worker = loading = undefined
-      ears.set({ status: "failed", reason: "Speech recognition could not load. Try again." })
+      if (wanted) ears.set({ status: "failed", reason: "Speech recognition could not load. Try again." })
+      wanted = false
       for (const listener of listeners.values()) listener([], true)
       listeners.clear()
       reject(new Error("Speech recognition could not load. Try again."))
     }
     worker.onerror = e => fail(e.message)
     worker.onmessage = ({ data: m }: MessageEvent<FromEars>) => {
-      if (m.type === "progress") ears.set({ status: "loading", progress: m.loaded / m.total })
+      if (m.type === "progress") {
+        progress = m.loaded / m.total
+        if (wanted) ears.set({ status: "loading", progress })
+      }
       else if (m.type === "failed") fail(m.message)
       else if (m.type === "ready") { ears.set({ status: "ready" }); resolve() }
       else {

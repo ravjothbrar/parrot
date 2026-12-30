@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { ears } from "../ai/ears"
 import { gemma } from "../ai/gemma"
 import { level } from "../ai/level"
 import { writing } from "../app/writer"
 import { tutoring } from "../app/tutoring"
+import { Glide } from "../lib/glide"
 import { useStore } from "../lib/store"
 import type { Tab } from "./App"
 
@@ -15,28 +16,53 @@ const PERCH: Record<Tab, number> = { cards: 0.93, practise: 0.8, tutor: 0.67 }
  */
 export function Parrot({ tab }: { tab: Tab }) {
   const g = useStore(gemma), e = useStore(ears), w = useStore(writing), t = useStore(tutoring)
-  const bird = useRef<SVGSVGElement>(null)
+  const bird = useRef<SVGSVGElement>(null), walker = useRef<HTMLDivElement>(null), done = useRef<HTMLDivElement>(null)
   const progress = g.status === "loading" && !g.cached ? g.progress : e.status === "loading" ? e.progress : null
   const thinking = w.busy || t.phase === "thinking" || g.status === "warming"
 
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    let frame = 0, beak = 0, lean = 0
-    const draw = () => {
-      beak += (level.spoken - beak) * 0.5
-      lean += (level.heard - lean) * 0.2
-      bird.current?.style.setProperty("--beak", beak.toFixed(3))
-      bird.current?.style.setProperty("--lean", lean.toFixed(3))
+  const goal = useRef({ progress, perch: PERCH[tab] })
+  goal.current = { progress, perch: PERCH[tab] }
+
+  useLayoutEffect(() => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)")
+    // The bird stands at the end of the bar, or on its perch, plus whatever distance is left from the last change of place.
+    const bar = new Glide(0, 1.5), gap = new Glide(0, 0.7)
+    let frame = 0, last = performance.now(), beak = 0, lean = 0, loading = false, place = goal.current.perch
+    const draw = (now: number) => {
+      const { progress, perch } = goal.current
+      // After a stay in the background there is nothing to catch up on.
+      const dt = Math.min(0.1, Math.max(0, now - last) / 1000)
+      last = now
+      const at = place + gap.value
+      if ((progress !== null) !== loading) {
+        loading = progress !== null
+        if (loading) bar.jump(progress!)
+      }
+      if (loading) bar.step(progress!, dt)
+      const next = loading ? bar.value : perch
+      // A step of the bar is walked along with. A change of place is walked to.
+      if (Math.abs(next - place) > 0.05) gap.value = at - next
+      place = next
+      if (still.matches) { if (loading) bar.jump(progress!); gap.jump(0); place = loading ? bar.value : perch }
+      else {
+        gap.step(0, dt)
+        beak += (level.spoken - beak) * 0.5
+        lean += (level.heard - lean) * 0.2
+      }
+      walker.current!.style.transform = `translateX(${((place + gap.value) * 100).toFixed(3)}%)`
+      done.current!.style.transform = `scaleX(${bar.value.toFixed(5)})`
+      bird.current!.style.setProperty("--beak", beak.toFixed(3))
+      bird.current!.style.setProperty("--lean", lean.toFixed(3))
       frame = requestAnimationFrame(draw)
     }
-    draw()
+    draw(last)
     return () => cancelAnimationFrame(frame)
   }, [])
 
   return (
     <div className="line">
-      <div className="done" style={{ transform: `scaleX(${progress ?? 0})`, opacity: progress === null ? 0 : 1 }} />
-      <div className="perch" style={{ left: `${(progress ?? PERCH[tab]) * 100}%` }}>
+      <div className="done" ref={done} style={{ opacity: progress === null ? 0 : 1 }} />
+      <div className="perch" ref={walker}>
         <svg ref={bird} className={thinking ? "bird thinking" : progress !== null ? "bird walking" : "bird"} viewBox="0 0 48 48" aria-hidden="true">
           <g className="legs"><path d="M21 38v9M26 38v9" /></g>
           <g className="torso">

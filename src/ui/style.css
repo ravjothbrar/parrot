@@ -52,9 +52,11 @@ main { grid-area: main; min-width: 0; animation: enter 0.4s var(--ease); }
 
 /* The line, and who lives on it. */
 .line { position: relative; height: 1px; margin-top: 10px; background: var(--hair); }
-.done { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transition: transform 0.4s linear, opacity 0.6s; }
-.perch { position: absolute; bottom: 0; width: 38px; margin-left: -19px; transition: left 0.9s var(--ease); }
-.bird { display: block; width: 38px; height: 38px; margin-bottom: -1px; overflow: visible; fill: var(--ink); transform-origin: 50% 100%; }
+.done { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transition: opacity 0.6s; }
+/* As wide as the line, so that moving it by a share of its own width walks the bird along the line. It starts out to the
+   left, with the bird at its right end, because only what sticks out on the right makes a page scroll sideways. */
+.perch { position: absolute; bottom: 0; right: 100%; width: 100%; pointer-events: none; will-change: transform; }
+.bird { display: block; width: 38px; height: 38px; margin: 0 -19px -1px auto; overflow: visible; fill: var(--ink); transform-origin: 50% 100%; }
 .bird path { stroke: none; }
 .bird .legs path { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
 .bird .wing, .bird .beak { stroke: var(--paper); stroke-width: 1.2; }

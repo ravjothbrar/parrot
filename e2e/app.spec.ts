@@ -115,3 +115,11 @@ test("never scrolls sideways on a phone", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   }
 })
+
+test("gets speech ready in the background without showing it", async ({ page }) => {
+  const speech = page.waitForResponse(/speech\/v1\/en-ru-uk/)
+  await page.goto("/")
+  expect((await speech).ok()).toBe(true)
+  await expect(page.getByRole("button", { name: "Start talking" })).toBeVisible()
+  await expect(page.locator(".done")).toHaveCSS("opacity", "0")
+})

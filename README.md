@@ -66,6 +66,7 @@ To serve Gemma's weights from your own host, set `VITE_MODEL_URL` when building.
 ## How it stays quick
 
 - **Streaming everywhere.** Words appear as you say them, cards as they are written, and the tutor starts speaking its first sentence while Gemma is still writing the second.
+- **The two small models load ahead of time**, in the background, once the page has settled.
 - **Obvious answers skip the model.** If every key word is there, the tutor confirms at once. Only answers that need judgement go to Gemma.
 - **Instructions are read once.** Each task's prompt is processed when the model loads, and every request continues a copy of that conversation.
 - **The next question is synthesised early**, while you are answering this one.

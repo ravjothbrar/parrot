@@ -85,3 +85,26 @@ test("the tutor uses the model's judgement on an unclear answer", async ({ page 
   await expect(page.getByText("Not quite. Plants release oxygen.")).toBeVisible()
   await expect(page.getByText("0 of 1 right.")).toBeVisible({ timeout: 15_000 })
 })
+
+test("the parrot walks smoothly along the download, however unevenly it arrives", async ({ page }) => {
+  await withModel(page)
+  await page.goto("/")
+  await model(page).getByRole("button").waitFor()
+  await page.evaluate(() => {
+    const at: number[][] = ((window as any).at = [])
+    const line = document.querySelector(".line")!.getBoundingClientRect(), bird = document.querySelector(".bird")!
+    const look = () => { const b = bird.getBoundingClientRect(); at.push([performance.now(), (b.x + b.width / 2 - line.x) / line.width]); requestAnimationFrame(look) }
+    look()
+  })
+  await model(page).getByRole("button").click()
+  await expect(model(page)).toContainText("Running on this device")
+  await page.waitForTimeout(2500)
+  const at: number[][] = await page.evaluate(() => (window as any).at)
+  // It left its perch, came back to it, and never jumped: no faster than two line lengths a second.
+  expect(Math.min(...at.map(a => a[1]!))).toBeLessThan(0.75)
+  expect(at.at(-1)![1]).toBeCloseTo(0.93, 1)
+  for (let i = 1; i < at.length; i++) {
+    const seconds = Math.max(at[i]![0]! - at[i - 1]![0]!, 17) / 1000
+    expect(Math.abs(at[i]![1]! - at[i - 1]![1]!) / seconds).toBeLessThan(2.5)
+  }
+})
