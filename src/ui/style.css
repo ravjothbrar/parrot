@@ -153,6 +153,20 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .actions { display: flex; gap: 14px; opacity: 0; }
 .rows li:is(:hover, :focus-within) > .side > .actions { opacity: 1; }
 .rows li:is(:hover, :focus-within) > .side > .rest { opacity: 0; }
+/* A handle in the margin to drag a card by. */
+.rows li:has(> .grip) { position: relative; }
+.grip { position: absolute; left: -26px; top: 7px; width: 22px; height: 30px; opacity: 0; cursor: grab; touch-action: none; transition: opacity 0.15s; }
+.grip::before { content: ""; position: absolute; inset: 8px 7px; background: radial-gradient(circle, var(--soft) 1.2px, transparent 1.7px) 0 0 / 4px 5px; }
+.rows li:is(:hover, :focus-within) > .grip { opacity: 1; }
+.sorting { user-select: none; }
+.sorting > li { transition: transform 0.2s var(--ease); }
+.sorting > .held { z-index: 1; transition: none; background: var(--paper); box-shadow: 0 0 0 9px var(--paper), 0 0 0 10px var(--hair), 0 8px 24px 8px rgb(0 0 0 / 0.07); border-radius: 1px; }
+.sorting .grip { cursor: grabbing; }
+.found { animation: found 2s ease-out; }
+.keepsafe { display: flex; gap: 14px; margin: 28px 0 10px; }
+.search { margin-top: 36px; }
+.search ::-webkit-search-cancel-button { filter: grayscale(1) opacity(0.6); }
+.crumbs select:first-child { margin-left: -4px; }
 .rowless { padding-top: 11px; }
 .arriving { animation: enter 0.5s var(--ease); }
 
@@ -197,6 +211,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
 @keyframes eaten { from { opacity: 1; } 35% { opacity: 1; transform: translateY(-5px) scale(0.8); } to { opacity: 0; transform: translateY(-9px) scale(0); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes glow { 50% { filter: drop-shadow(0 0 9px rgb(47 95 227 / 0.5)); } }
+@keyframes found { from { background: rgb(34 195 174 / 0.22); } }
 @keyframes pulse { 50% { opacity: 0.4; } }
 @keyframes blink { 0%, 96%, 100% { transform: none; } 98% { transform: scaleY(0.1); } }
 @keyframes bob { 50% { transform: translateY(-3px) rotate(-4deg); } }
@@ -217,12 +232,15 @@ input::placeholder { color: var(--soft); opacity: 1; }
   .side:has(.rest) { display: flex; }
   .actions { opacity: 1; }
   .keys { display: none; }
+  .grip { opacity: 0.6; left: auto; right: -8px; top: 5px; width: 36px; }
+  .grip::before { inset: 8px 8px 8px auto; width: 8px; }
+  h2 { align-items: baseline; }
+  .rows li:has(> .grip) > .body { padding-right: 28px; }
   input, textarea { font-size: 16px; }
   .side button { padding: 8px 0; }
   .side { align-items: baseline; }
   .rows li:is(:hover, :focus-within) > .side > .rest { opacity: 1; }
   .rows li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .rows .folder { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
   .folder > .branch li::before { height: 20px; }
   .side, .side:has(.rest) { justify-content: start; }
 }

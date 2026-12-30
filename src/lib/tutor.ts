@@ -1,4 +1,5 @@
 import { prompt, type Item } from "./cards"
+import { Early } from "./early"
 import { asked, gaveUp, quickGrade, readReply, roughGrade, sentences, type Verdict } from "./grade"
 import { Rating, type Grade } from "./schedule"
 import { speakable, spokenQuestion } from "./speakable"
@@ -20,13 +21,15 @@ export type TutorDeps = {
   speak(text: string, signal: AbortSignal): Promise<void>
   /** Gets a phrase ready so that `speak` starts immediately. */
   prepare(text: string): void
-  /** Resolves with what the learner said once they stop talking. */
-  listen(signal: AbortSignal, onWords: (text: string) => void): Promise<string>
+  /** Resolves with what the learner said once they stop talking. `onPause` gets the words so far whenever they might have. */
+  listen(signal: AbortSignal, onWords: (text: string) => void, onPause: (text: string) => void): Promise<string>
   /** Streams the model's reply, or null when no model is loaded. */
   judge: ((item: Item, history: Exchange[], said: string, signal: AbortSignal) => AsyncIterable<string>) | null
   next(seen: ReadonlySet<string>): Item | null
   rate(key: string, grade: Grade): void
 }
+
+const sameWords = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
 
 const PRAISE = ["Yes.", "That's right.", "Exactly.", "Correct.", "Spot on."]
 /** After this many turns on one card, the answer is given and the tutor moves on. */
@@ -38,6 +41,8 @@ export class Tutor {
   private step = new AbortController()
   private skipped = false
   private seen = new Set<string>()
+  /** The model's reply to what the learner had said at their last pause. */
+  private early: { said: string; reply: Early } | null = null
 
   constructor(private readonly deps: () => TutorDeps, private readonly onChange: (s: TutorState) => void) {}
 
@@ -85,7 +90,9 @@ export class Tutor {
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       if (session.aborted || this.skipped) return
       this.set({ phase: "listening", said: "" })
-      const said = (await this.deps().listen(this.begin(), said => this.set({ said }))).trim()
+      this.early = null
+      const said = (await this.deps().listen(this.begin(), said => this.set({ said }), said => this.think(item, answer, history, said))).trim()
+      if (session.aborted || this.skipped || !said) this.dropEarly()
       if (session.aborted || this.skipped) return
       if (!said) continue
 
@@ -114,9 +121,24 @@ export class Tutor {
     this.set({ asked: this.state.asked + 1, right: this.state.right + (right ? 1 : 0) })
   }
 
+  private dropEarly() { this.early?.reply.drop(); this.early = null }
+
+  /** Starts on a reply while the learner may still go on. If they do, it is dropped. */
+  private think(item: Item, answer: string, history: Exchange[], said: string) {
+    const { judge } = this.deps()
+    const words = sameWords(said)
+    if (!judge || !words || words === this.early?.said || quickGrade(answer, said, item.card.type === "multi")) return
+    this.early?.reply.drop()
+    this.early = { said: words, reply: new Early(signal => judge(item, history, said, signal)) }
+  }
+
   private async respond(item: Item, answer: string, history: Exchange[], said: string): Promise<{ verdict: Verdict; reply: string }> {
     const signal = this.begin()
-    if (quickGrade(answer, said, item.card.type === "multi")) return this.say("right", PRAISE[this.state.asked % PRAISE.length]!, signal)
+    const early = this.early
+    this.early = null
+    const ready = early?.said === sameWords(said) ? early.reply : null
+    if (!ready) early?.reply.drop()
+    if (quickGrade(answer, said, item.card.type === "multi")) { ready?.drop(); return this.say("right", PRAISE[this.state.asked % PRAISE.length]!, signal) }
     const { judge } = this.deps()
     if (!judge) return this.withoutModel(answer, said, signal)
 
@@ -133,14 +155,14 @@ export class Tutor {
       reply = r.speech
       this.set({ phase: "replying", verdict, reply: reply.trim() })
       // Each sentence is spoken as soon as it is written, not when the whole reply is.
-      const ready = sentences(reply, done)
-      for (; spoken < ready.length; spoken++) {
-        const s = speakable(ready[spoken]!)
+      const whole = sentences(reply, done)
+      for (; spoken < whole.length; spoken++) {
+        const s = speakable(whole[spoken]!)
         voice = voice.then(() => (signal.aborted ? undefined : this.deps().speak(s, signal)))
       }
     }
     try {
-      for await (const chunk of judge(item, history, said, signal)) {
+      for await (const chunk of ready ? ready.read(signal) : judge(item, history, said, signal)) {
         output += chunk
         read(false)
         if (signal.aborted) break

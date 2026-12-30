@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { expect, test, type Page } from "@playwright/test"
 
 test.beforeEach(({ page }) => { page.on("pageerror", e => { throw e }) })
@@ -200,4 +202,121 @@ test("puts cards from before there were folders into one", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("link", { name: "My first cards" }).click()
   await expect(deckOf(page)).toContainText("Old?")
+})
+
+const card = (id: string, front: string, doc: string) => ({ id, type: "single", front, back: "Yes", created: 1, doc })
+const TWO = {
+  folders: [{ id: "f", name: "Ethics", created: 1 }, { id: "g", name: "Politics", created: 1 }],
+  docs: [{ id: "k", name: "Kant", folder: "f", created: 1 }, { id: "r", name: "Rousseau", folder: "g", created: 1 }],
+  cards: [card("a", "Duty?", "k"), card("b", "Reason?", "k"), card("c", "Will?", "k"), card("d", "Contract?", "r")], reviews: {},
+}
+
+test("practises only the folder or document that was chosen", async ({ page }) => {
+  await seed(page, TWO)
+  await page.goto("/#practise")
+  await page.getByLabel("What to practise").selectOption({ label: "Politics" })
+  await expect(page.getByText("Contract?")).toBeVisible()
+  await page.keyboard.press("Space")
+  await page.keyboard.press("4")
+  await expect(page.getByText("Done for now.")).toBeVisible()
+  await page.reload()
+  await expect(page.getByText("Done for now.")).toBeVisible()
+  await page.getByRole("link", { name: "Tutor", exact: true }).click()
+  await expect(page.getByLabel("What to practise")).toHaveValue("g")
+  await page.getByLabel("What to practise").selectOption("")
+  await page.getByRole("link", { name: "Practise" }).click()
+  await expect(page.getByText("Duty?")).toBeVisible()
+})
+
+test("moves cards by dragging and with the arrow keys", async ({ page }) => {
+  await seed(page, TWO)
+  await page.goto("/#cards/k")
+  await expect(deckOf(page)).toHaveCount(3)
+  const grip = (i: number) => deckOf(page).nth(i).getByRole("button", { name: "Move card" })
+  await deckOf(page).nth(0).hover()
+  const from = (await grip(0).boundingBox())!, to = (await grip(2).boundingBox())!
+  await page.mouse.move(from.x + 8, from.y + 12)
+  await page.mouse.down()
+  await page.mouse.move(to.x + 8, to.y + 24, { steps: 8 })
+  await page.waitForTimeout(100)
+  await page.mouse.up()
+  await expect(deckOf(page)).toContainText(["Reason?", "Will?", "Duty?"])
+  await grip(2).focus()
+  await page.keyboard.press("ArrowUp")
+  await expect(deckOf(page)).toContainText(["Reason?", "Duty?", "Will?"])
+  await expect(grip(1)).toBeFocused()
+  await page.keyboard.press("ArrowUp")
+  await page.reload()
+  await expect(deckOf(page)).toContainText(["Duty?", "Reason?", "Will?"])
+  // Undo puts a card back where it was.
+  await deckOf(page).nth(1).hover()
+  await deckOf(page).nth(1).getByRole("button", { name: "Delete" }).click()
+  await page.getByRole("button", { name: "Undo" }).click()
+  await expect(deckOf(page)).toContainText(["Duty?", "Reason?", "Will?"])
+})
+
+test("finds a card and opens it in its document", async ({ page }) => {
+  await seed(page, TWO)
+  await page.goto("/")
+  await expect(page.getByLabel("Search your cards")).toBeVisible()
+  await page.keyboard.press("/")
+  await page.keyboard.type("contr")
+  const found = page.getByRole("list", { name: "Found" }).locator("> li")
+  await expect(found).toHaveCount(1)
+  await found.getByRole("link", { name: "Rousseau" }).click()
+  await expect(page.getByLabel("Document name")).toHaveValue("Rousseau")
+  await expect(page.locator(".found")).toContainText("Contract?")
+})
+
+test("imports files into a folder, and a directory of folders", async ({ page }) => {
+  await seed(page, TWO)
+  await page.goto("/")
+  const ethics = page.locator(".folder").nth(0)
+  await ethics.locator("> .side").hover()
+  const choosing = page.waitForEvent("filechooser")
+  await ethics.getByRole("button", { name: "Import files" }).click()
+  await (await choosing).setFiles([
+    { name: "Mill.md", mimeType: "text/markdown", buffer: Buffer.from("Greatest? >> Happiness\nOf whom? >> The most\n\nMill read Bentham.") },
+    { name: "Hume.csv", mimeType: "text/csv", buffer: Buffer.from("Is?,Ought") },
+    { name: "Scan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") },
+  ])
+  await expect(page.getByText("Imported 2 documents and 3 cards. 1 document has notes for Gemma to make into cards. Skipped 1 file")).toBeVisible()
+  await expect(ethics.locator(".branch li")).toContainText(["Kant", "Hume", "Mill"])
+
+  const directory = test.info().outputPath("Philosophy")
+  mkdirSync(join(directory, "Politics"), { recursive: true })
+  mkdirSync(join(directory, "Mind"))
+  writeFileSync(join(directory, "Politics", "Hobbes.md"), "Life? >> Nasty")
+  writeFileSync(join(directory, "Mind", "Descartes.md"), "- I think? >> I am")
+  const choosingDirectory = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Import a folder" }).click()
+  await (await choosingDirectory).setFiles(directory)
+  await expect(page.getByText("Imported 2 documents and 2 cards.")).toBeVisible()
+  await expect(page.locator(".folder")).toHaveCount(3)
+  await expect(page.locator(".folder").nth(1).locator(".branch li")).toContainText(["Rousseau", "Hobbes"])
+  await page.getByRole("link", { name: "Descartes" }).click()
+  await expect(deckOf(page)).toContainText("I think?")
+})
+
+test("backs everything up, and brings back only what is missing", async ({ page }) => {
+  await seed(page, TWO)
+  await page.goto("/")
+  const saving = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Back up" }).click()
+  const file = await (await saving).path()
+  await page.locator(".folder").nth(0).locator("> .side").hover()
+  await page.locator(".folder").nth(0).locator("> .side").getByRole("button", { name: "Delete" }).click()
+  await expect(page.locator(".folder")).toHaveCount(1)
+  const restore = async (files: Parameters<import("@playwright/test").FileChooser["setFiles"]>[0]) => {
+    const choosing = page.waitForEvent("filechooser")
+    await page.getByRole("button", { name: "Restore a backup" }).click()
+    await (await choosing).setFiles(files)
+  }
+  await restore(file)
+  await expect(page.getByText("Brought back 3 cards.")).toBeVisible()
+  await expect(page.locator(".folder")).toHaveCount(2)
+  await restore(file)
+  await expect(page.getByText("Every card in that backup is already here.")).toBeVisible()
+  await restore({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") })
+  await expect(page.getByText("That isn't a Parrot backup.")).toBeVisible()
 })

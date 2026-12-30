@@ -14,7 +14,7 @@ Dictation, practice, and a simpler tutor all work before Gemma is downloaded, or
 
 ## Using it
 
-**Cards.** Folders hold documents, and documents hold cards. Press space and talk: finished passages go to Gemma while you carry on, and suggestions appear in the document to keep, edit or drop. Asides such as "I must email my teacher" are set apart under *Left out*. You can also type cards or paste notes.
+**Cards.** Folders hold documents, and documents hold cards. Press space and talk: finished passages go to Gemma while you carry on, and suggestions appear in the document to keep, edit or drop. Asides such as "I must email my teacher" are set apart under *Left out*. You can also type cards or paste notes. Drag a card by the handle in its margin to move it, or focus the handle and use the arrow keys. Press `/` on the front page to search every card.
 
 The bar at the bottom of a document turns what you are typing into a flashcard, a list or a cloze. For a cloze it blanks the words you have selected, or the word at the cursor. Typing the marks yourself does the same, and Tab goes from a question to its answer.
 
@@ -34,11 +34,17 @@ What are the stages of mitosis? >>>
 
 In a sentence with blanks, click any word to blank it or show it. Neighbouring blanks join into one term.
 
-**Practise.** Spaced repetition with [FSRS](https://github.com/open-spaced-repetition/ts-fsrs). Space reveals, one line at a time for lists, then 1 to 4 grades. Each blank has its own schedule.
+**Importing.** *Import a folder* takes a directory from your computer: directories inside it become folders, and files become documents. *Import files*, next to a folder's name, adds documents to that folder. It reads Markdown, plain text, CSV and TSV:
+
+- Lines in the notation above become cards, whether one per line, in paragraphs or in an outline. Answers in an outline are indented under their question.
+- In a table the first column is the question and the others are its answers. A heading row such as `Front,Back` is ignored.
+- Anything else is kept as notes for Gemma to make into cards.
+
+**Practise.** Spaced repetition with [FSRS](https://github.com/open-spaced-repetition/ts-fsrs). Space reveals, one line at a time for lists, then 1 to 4 grades. Each blank has its own schedule. Practise everything, or choose one folder or document; the tutor follows the same choice.
 
 **Tutor.** It asks aloud, you answer aloud in your own words. Ask for a hint or a reason and it stays on the card. Your answers update the same schedule. Space interrupts, Esc ends.
 
-Everything is kept in this browser's local storage. Clearing site data deletes the deck, so use *Copy as text* in a document to keep a copy elsewhere.
+Everything is kept in this browser's local storage. Clearing site data deletes the deck, so use *Back up* on the front page to save it as a file. Restoring a backup adds what is missing and replaces nothing.
 
 ## Running it
 
@@ -70,6 +76,7 @@ To serve Gemma's weights from your own host, set `VITE_MODEL_URL` when building.
 - **Streaming everywhere.** Words appear as you say them, cards as they are written, and the tutor starts speaking its first sentence while Gemma is still writing the second.
 - **The two small models load ahead of time**, in the background, once the page has settled.
 - **The tutor knows when you have finished.** A short pause is enough once you have said the whole answer or sound finished, and a longer one if not.
+- **The tutor thinks while you pause.** Gemma starts on its reply at the first short pause, and starts over if you had more to say.
 - **Obvious answers skip the model.** If every key word is there, the tutor confirms at once. Only answers that need judgement go to Gemma.
 - **Instructions are read once.** Each task's prompt is processed when the model loads, and every request continues a copy of that conversation.
 - **The next question is synthesised early**, while you are answering this one.

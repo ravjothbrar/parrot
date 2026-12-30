@@ -112,3 +112,42 @@ it("never speaks half a number", async () => {
   await tutor.run()
   expect(log.slice(1)).toEqual(["The pH is 7.4, slightly basic.", "Blood is close."])
 })
+
+/** A model whose requests can be counted, and an answer that is said in two goes. */
+function hesitant(pauses: string[], final: string) {
+  const s = setup([A], []), asked: string[] = [], dropped: string[] = []
+  s.deps.judge = async function* (_item, _history, said, signal) {
+    asked.push(said)
+    signal.addEventListener("abort", () => { if (!finished) dropped.push(said) })
+    let finished = false
+    await new Promise(r => setTimeout(r, 5))
+    if (signal.aborted) return
+    finished = true
+    yield `WRONG You said ${said}.`
+  }
+  s.deps.listen = async (_signal, _onWords, onPause) => { pauses.forEach(onPause); return final }
+  return { ...s, asked, dropped }
+}
+it("thinks during the pause, and uses that if nothing more was said", async () => {
+  const { tutor, asked, dropped, log } = hesitant(["the thylakoid", "The thylakoid."], "The thylakoid.")
+  await tutor.run()
+  expect(asked).toEqual(["the thylakoid"])
+  expect(dropped).toEqual([])
+  expect(log.at(-1)).toBe("You said the thylakoid.")
+})
+it("thinks again if the learner went on after the pause", async () => {
+  const { tutor, asked, dropped, log } = hesitant(["the"], "the thylakoid")
+  await tutor.run()
+  expect(asked).toEqual(["the", "the thylakoid"])
+  expect(dropped).toEqual(["the"])
+  expect(log.at(-1)).toBe("You said the thylakoid.")
+})
+it("drops its early thoughts when the learner ends up right, or skips", async () => {
+  const right = hesitant(["the"], "the stroma")
+  await right.tutor.run()
+  expect([right.dropped, right.log.at(-1)]).toEqual([["the"], "Yes."])
+  const skip = hesitant([], "")
+  skip.deps.listen = async (_s, _w, onPause) => { onPause("hmm"); skip.tutor.skip(); return "" }
+  await skip.tutor.run()
+  expect([skip.dropped, skip.rated]).toEqual([["hmm"], []])
+})

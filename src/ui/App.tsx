@@ -12,20 +12,25 @@ import { Tutor } from "./Tutor"
 
 const TABS = { cards: ["Cards", Library], practise: ["Practise", Practise], tutor: ["Tutor", Tutor] } as const
 export type Tab = keyof typeof TABS
-/** The address after #: a tab, and in Cards perhaps an open document, as in #cards/1a2b3c4d. */
-function current(): { tab: Tab; doc: string } {
-  const [tab = "", doc = ""] = location.hash.slice(1).split("/")
-  return tab in TABS ? { tab: tab as Tab, doc } : { tab: "cards", doc: "" }
+/** The address after #: a tab, and in Cards perhaps an open document and a card to show in it, as in #cards/1a2b3c4d/5e6f7a8b. */
+function current(): { tab: Tab; doc: string; card: string } {
+  const [tab = "", doc = "", card = ""] = location.hash.slice(1).split("/")
+  return tab in TABS ? { tab: tab as Tab, doc, card } : { tab: "cards", doc: "", card: "" }
 }
 
 export function App() {
-  const [{ tab, doc }, setPlace] = useState(current)
+  const [{ tab, doc, card }, setPlace] = useState(current)
   useEffect(() => {
     const follow = () => setPlace(current())
     addEventListener("hashchange", follow)
     return () => removeEventListener("hashchange", follow)
   }, [])
-  useLayoutEffect(() => { scrollTo(0, 0) }, [tab, doc])
+  useLayoutEffect(() => {
+    const found = card && document.getElementById(`card-${card}`)
+    if (!found) { scrollTo(0, 0); return }
+    found.scrollIntoView({ block: "center" })
+    found.classList.add("found")
+  }, [tab, doc, card])
   // The microphone never stays on in a place you have left.
   useEffect(() => { if (!doc || dictation.get().doc !== doc) stopDictation(); if (tab !== "tutor") stopTutor() }, [tab, doc])
   // After a mouse click the keyboard goes back to the page, so space keeps meaning the same thing. Tabbing is unaffected.

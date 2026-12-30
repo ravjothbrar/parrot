@@ -1,5 +1,6 @@
 import { fingerprint, isCard, type Card, type CardBody } from "../lib/cards"
 import { split } from "../lib/dictation"
+import { moveBefore, putBack } from "../lib/order"
 import { review, type Grade, type Reviews } from "../lib/schedule"
 import { createStore } from "../lib/store"
 
@@ -18,6 +19,14 @@ const EMPTY: Deck = { folders: [], docs: [], cards: [], reviews: {}, pending: []
 
 export function readDeck(saved: string | null): Deck {
   if (!saved) return EMPTY
+  const { found, lost } = clean(saved)
+  // One damaged entry must not take the rest down with it, and is kept aside in case it can be mended.
+  if (lost) try { localStorage.setItem(`${KEY}.damaged`, saved) } catch {}
+  return found
+}
+
+/** Whatever in saved text can be used, and whether anything could not. */
+function clean(saved: string): { found: Deck; lost: boolean } {
   let d: Partial<Record<keyof Deck, any>> = {}
   try { d = JSON.parse(saved) ?? {} } catch {}
   const list = (x: unknown): any[] => (Array.isArray(x) ? x.filter(Boolean) : [])
@@ -30,10 +39,8 @@ export function readDeck(saved: string | null): Deck {
     passages: list(d.passages).filter(p => p.id && typeof p.text === "string"),
     reviews: d.reviews ?? {},
   }
-  // One damaged entry must not take the rest down with it, and is kept aside in case it can be mended.
-  const lost = (["folders", "docs", "cards", "pending", "passages"] as const).some(k => found[k].length !== (d[k]?.length ?? 0))
-  if (lost || !Object.keys(d).length) try { localStorage.setItem(`${KEY}.damaged`, saved) } catch {}
-  return file(found)
+  const lost = !Object.keys(d).length || (["folders", "docs", "cards", "pending", "passages"] as const).some(k => found[k].length !== (d[k]?.length ?? 0))
+  return { found: file(found), lost }
 }
 
 /** Puts anything without a document into one, as decks from before there were folders need. */
@@ -50,14 +57,19 @@ function file(d: Deck): Deck {
 export const deck = createStore<Deck>(readDeck(localStorage.getItem(KEY)))
 export const saveError = createStore(false)
 /** What the last removal took away, for Undo. */
-export const undo = createStore<{ label: string; removed: Deck } | null>(null)
+export const undo = createStore<{ label: string; removed: Deck; order: string[] } | null>(null)
 
-let fromElsewhere = false
-deck.subscribe(() => {
-  if (fromElsewhere) return
+let fromElsewhere = false, busy = false
+const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(deck.get())); saveError.set(false) }
   catch { saveError.set(true) }
-})
+}
+/** Makes many changes and saves once. */
+export function together(change: () => void) {
+  busy = true
+  try { change() } finally { busy = false; save() }
+}
+deck.subscribe(() => { if (!fromElsewhere && !busy) save() })
 // Another tab changed the deck: follow it rather than overwrite it later.
 addEventListener("storage", e => {
   if (e.key !== KEY) return
@@ -82,7 +94,7 @@ function removing(label: string, change: (d: Deck) => Partial<Deck>) {
   const before = deck.get()
   update(change)
   const after = deck.get()
-  undo.set({ label, removed: {
+  undo.set({ label, order: [...before.folders, ...before.docs, ...before.cards, ...before.pending, ...before.passages].map(x => x.id), removed: {
     folders: without(before.folders, after.folders), docs: without(before.docs, after.docs),
     cards: without(before.cards, after.cards), pending: without(before.pending, after.pending), passages: without(before.passages, after.passages),
     reviews: Object.fromEntries(Object.entries(before.reviews).filter(([k]) => !(k in after.reviews))),
@@ -91,14 +103,13 @@ function removing(label: string, change: (d: Deck) => Partial<Deck>) {
   forget = window.setTimeout(() => undo.set(null), 8000)
 }
 export function undoRemoval() {
-  const back = undo.get()?.removed
-  if (!back) return
+  const was = undo.get()
+  if (!was) return
+  const { removed, order } = was
   // Only what was removed comes back, so anything done since is kept.
-  const age = (a: { created: number }, b: { created: number }) => a.created - b.created
   update(d => ({
-    folders: [...d.folders, ...back.folders].sort(age), docs: [...d.docs, ...back.docs].sort(age),
-    cards: [...d.cards, ...back.cards].sort(age), pending: [...back.pending, ...d.pending],
-    passages: [...back.passages, ...d.passages], reviews: { ...back.reviews, ...d.reviews },
+    folders: putBack(d.folders, removed.folders, order), docs: putBack(d.docs, removed.docs, order), cards: putBack(d.cards, removed.cards, order),
+    pending: putBack(d.pending, removed.pending, order), passages: putBack(d.passages, removed.passages, order), reviews: { ...removed.reviews, ...d.reviews },
   }))
   undo.set(null)
 }
@@ -140,6 +151,10 @@ export const addCards = (doc: string, bodies: CardBody[]) => update(d => (exists
 /** Schedules of blanks that are gone stay behind, so blanking the same term again picks up where it left off. */
 export const editCard = (id: string, body: CardBody) =>
   update(d => ({ cards: d.cards.map(c => (c.id === id ? { ...body, id, created: c.created, doc: c.doc } : c)) }))
+
+/** Moves a card to just before another in its document, or to the end. */
+export const moveCard = (id: string, before: string | null) =>
+  update(d => { const doc = d.cards.find(c => c.id === id)?.doc; return { cards: moveBefore(d.cards, id, before, c => c.doc === doc) } })
 
 export const removeCard = (id: string) => removing("Card deleted", d => ({
   cards: d.cards.filter(c => c.id !== id),
@@ -198,4 +213,28 @@ export function addSample(): string {
   const doc = addDoc(addFolder("Biology"), "Photosynthesis")
   addCards(doc, SAMPLE)
   return doc
+}
+
+/** What to practise: everything, a folder or a document, as the id of either. */
+const SCOPE = "parrot.scope"
+export const scope = createStore(localStorage.getItem(SCOPE) ?? "")
+scope.subscribe(() => { try { localStorage.setItem(SCOPE, scope.get()) } catch {} })
+/** The cards to practise. A folder or document that is gone means everything again. */
+export function scoped(d: Deck, id: string): Deck["cards"] {
+  const docs = new Set(d.docs.filter(x => x.id === id || x.folder === id).map(x => x.id))
+  return docs.size || d.folders.some(f => f.id === id) ? d.cards.filter(c => docs.has(c.doc)) : d.cards
+}
+
+export const backup = () => JSON.stringify({ parrot: 1, ...deck.get() })
+/** Adds what a backup has and this deck lacks. Nothing here is replaced. Returns how many cards came back, or null if it is no backup. */
+export function restore(text: string): number | null {
+  const { found } = clean(text)
+  if (!found.cards.length && !found.folders.length) return null
+  const before = deck.get().cards.length
+  const add = <T extends { id: string }>(here: T[], there: T[]) => [...here, ...without(there, here)]
+  update(d => ({
+    folders: add(d.folders, found.folders), docs: add(d.docs, found.docs), cards: add(d.cards, found.cards),
+    pending: add(d.pending, found.pending), passages: add(d.passages, found.passages), reviews: { ...found.reviews, ...d.reviews },
+  }))
+  return deck.get().cards.length - before
 }

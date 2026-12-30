@@ -1,14 +1,15 @@
 import { useState } from "react"
 import { ears } from "../ai/ears"
 import { gemma, loadGemma, MODEL_GB } from "../ai/gemma"
-import { addSample, deck } from "../app/deck"
+import { addSample, deck, scope, scoped } from "../app/deck"
 import { useKeys } from "../app/keys"
 import { answerByTyping, interruptTutor, skipCard, startTutor, stopTutor, tutoring } from "../app/tutoring"
 import { useStore } from "../lib/store"
 import { Face } from "./Practise"
+import { Scope } from "./Scope"
 
 export function Tutor() {
-  const { cards } = useStore(deck), t = useStore(tutoring), g = useStore(gemma), e = useStore(ears)
+  const d = useStore(deck), cards = scoped(d, useStore(scope)), t = useStore(tutoring), g = useStore(gemma), e = useStore(ears)
   const running = t.phase !== "idle" && t.phase !== "done"
   useKeys(key => {
     if (key === "Escape" && (running || t.starting)) return stopTutor()
@@ -16,15 +17,16 @@ export function Tutor() {
     return running ? interruptTutor() : t.starting ? stopTutor() : void startTutor()
   })
 
-  if (!cards.length) return <p className="quiet lead">The tutor asks about your own cards. <a href="#cards">Make some</a> or <button onClick={addSample}>add a sample deck</button>.</p>
+  if (!d.cards.length) return <p className="quiet lead">The tutor asks about your own cards. <a href="#cards">Make some</a> or <button onClick={addSample}>add a sample deck</button>.</p>
 
   if (!running) {
     return (
       <>
-        <p className="question">{t.phase === "done" ? (t.asked ? `${t.right} of ${t.asked} right.` : "That's every card.") : "Get quizzed out loud."}</p>
+        <Scope />
+        <p className="question">{!cards.length ? "No cards here yet." : t.phase === "done" ? (t.asked ? `${t.right} of ${t.asked} right.` : "That's every card.") : "Get quizzed out loud."}</p>
         <p className="quiet">{t.phase === "done" ? t.asked ? "Your answers have updated when each card comes back." : "Nothing was graded." : g.status === "ready" ? "Answer in your own words. Ask for a hint, or why something is true." : "Without the language model, answers are only checked for key words."}</p>
         <div className="controls">
-          <button className="primary" onClick={() => (t.starting ? stopTutor() : void startTutor())}>{t.starting ? "Cancel" : t.phase === "done" ? "Go again" : "Start"}</button>
+          <button className="primary" disabled={!cards.length} onClick={() => (t.starting ? stopTutor() : void startTutor())}>{t.starting ? "Cancel" : t.phase === "done" ? "Go again" : "Start"}</button>
           <span className={t.starting ? undefined : "keys"}>{t.starting ? (e.status === "loading" ? `Loading speech recognition, ${Math.round(e.progress * 100)}%` : "Waiting for the microphone") : "or press space"}</span>
         </div>
         {t.error && <p className="error" role="alert">{t.error}</p>}

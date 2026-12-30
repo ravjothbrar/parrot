@@ -53,15 +53,49 @@ export function parseCard(source: string): CardBody | null {
   return clozeCard(source)
 }
 
-/** Reads pasted text: cards, as "Copy as text" writes them, and whatever else is there as notes. */
+/**
+ * Reads pasted text and files: cards, as "Copy as text" writes them or simply one per line, and whatever else is there
+ * as notes.
+ */
 export function parseNotes(text: string): { cards: CardBody[]; notes: string[] } {
   const cards: CardBody[] = [], notes: string[] = []
-  for (const block of text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)) {
+  const take = (lines: string[]) => {
+    const block = lines.join("\n").replaceAll(MARK, "").trim()
+    if (!block) return
     const card = parseCard(block)
     if (card) cards.push(card)
     else notes.push(block)
   }
+  const isCardLine = (l: string) => l.includes(">>") || terms(l).length > 0
+  for (const block of text.split(/\n\s*\n/)) {
+    const lines = block.split("\n").map(l => l.replace(/^#+\s+/, "").replaceAll("\t", "  "))
+    const outline = lines.some(l => BULLET.test(l))
+    if (!outline && !lines.some(l => l.includes(">>"))) {
+      // Several sentences with blanks, one under the other, are several cards.
+      if (lines.every(l => terms(l).length)) lines.forEach(l => take([l]))
+      else take(lines)
+      continue
+    }
+    let group: string[] = []
+    for (const line of lines) {
+      if (!group.length || !belongs(line, group[0]!, outline)) { take(group); group = [] }
+      group.push(!group.length && isCardLine(line) ? line.replace(BULLET, m => " ".repeat(m.search(/\S/)) + MARK) : line)
+    }
+    take(group)
+  }
   return { cards, notes }
+}
+
+/** Stands in for the bullet of a card's first line while its answers are being collected. */
+const MARK = "\u2060"
+const indent = (l: string) => l.search(/\S/)
+
+/** Whether a line continues what `head` began. Answers are indented under their question, or follow one that has none yet. */
+function belongs(line: string, head: string, outline: boolean): boolean {
+  if (line.includes(">>")) return false
+  if (head.includes(">>")) return indent(line) > indent(head) || (!head.includes(MARK) && /(>>>|>>\s*$)/.test(head))
+  if (terms(line).length) return false
+  return !terms(head).length || !outline
 }
 
 export function formatCard(card: CardBody): string {

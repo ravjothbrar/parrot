@@ -123,11 +123,11 @@ export function listen(mic: Microphone, vocabulary: string, onChange: (t: Transc
   }
 }
 
-/** Resolves with one spoken answer. `ending` decides when the speaker has finished. */
-export function listenOnce(mic: Microphone, vocabulary: string, ending: Ending, signal: AbortSignal, onWords: (text: string) => void): Promise<string> {
+/** Resolves with one spoken answer. `ending` decides when the speaker has finished; `onPause` hears of every short pause. */
+export function listenOnce(mic: Microphone, vocabulary: string, ending: Ending, signal: AbortSignal, onWords: (text: string) => void, onPause: (text: string) => void): Promise<string> {
   return new Promise(resolve => {
-    let timer = 0, heard = ""
-    const end = (text: string) => { clearTimeout(timer); signal.removeEventListener("abort", abort); resolve(text) }
+    let timer = 0, pause = 0, heard = ""
+    const end = (text: string) => { clearTimeout(timer); clearTimeout(pause); signal.removeEventListener("abort", abort); resolve(text) }
     const abort = () => { ear.drop(); end("") }
     const ear = listen(mic, vocabulary, (t, events, last) => {
       if (last) return end(ears.get().status === "failed" ? "" : t.text)
@@ -135,6 +135,8 @@ export function listenOnce(mic: Microphone, vocabulary: string, ending: Ending, 
       const wait = ending.next(t.text, events)
       if (wait === null) return
       clearTimeout(timer)
+      clearTimeout(pause)
+      pause = window.setTimeout(() => onPause(heard), 400)
       timer = window.setTimeout(() => ear.stop(), wait)
     })
     if (signal.aborted) abort()

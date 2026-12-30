@@ -10,6 +10,7 @@ import { insert, type Kind } from "../lib/insert"
 import { dueAt, span, type Reviews } from "../lib/schedule"
 import { useStore } from "../lib/store"
 import { CardEditor, CardView, fit, NOTATION, tabToAnswer } from "./CardView"
+import { drag, nudge } from "./drag"
 import { useKeepFocus } from "./focus"
 
 /** One document: its cards in order, a line to write the next one on, and the bar that helps to write it. */
@@ -21,6 +22,7 @@ export function Document({ id }: { id: string }) {
   if (!doc) return <p className="quiet lead">This document is gone. <a href="#cards">See the others</a>.</p>
 
   const cards = all.cards.filter(c => c.doc === id), pending = all.pending.filter(p => p.doc === id)
+  const order = cards.map(c => c.id)
   const suggestions = pending.filter(p => "body" in p)
   const skipped = pending.filter(p => "skipped" in p)
 
@@ -41,10 +43,11 @@ export function Document({ id }: { id: string }) {
       {cards.length > 0 && (
         <Rows label="Cards">
           {cards.map(c => (
-            <li key={c.id}>
+            <li key={c.id} id={`card-${c.id}`}>
               {editing === c.id
                 ? <CardEditor body={c} onCancel={() => setEditing(null)} onSave={b => { editCard(c.id, b); setEditing(null) }} />
                 : <>
+                    {cards.length > 1 && <button className="grip" aria-label="Move card" title="Drag to move, or use the arrow keys" onPointerDown={e => drag(e, order, c.id)} onKeyDown={e => nudge(e, order, c.id)} />}
                     <div className="body"><CardView body={c} onChange={c.type === "cloze" ? b => editCard(c.id, b) : undefined} /></div>
                     <div className="side">
                       <span className="rest">{when(c, reviews)}</span>

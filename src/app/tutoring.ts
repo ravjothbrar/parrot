@@ -8,7 +8,7 @@ import { quickGrade } from "../lib/grade"
 import { queue } from "../lib/schedule"
 import { createStore } from "../lib/store"
 import { Tutor, type TutorState } from "../lib/tutor"
-import { deck, rate } from "./deck"
+import { deck, rate, scope, scoped } from "./deck"
 
 export const tutoring = createStore<TutorState & { starting: boolean; error: string | null; muted: boolean }>({
   phase: "idle", item: null, said: "", reply: "", verdict: null, asked: 0, right: 0, starting: false, error: null, muted: false,
@@ -23,7 +23,7 @@ const tutor = new Tutor(
     rate,
     // Due cards first. When nothing is due, the tutor still goes through the rest of the deck.
     next: seen => {
-      const { cards, reviews } = deck.get()
+      const { reviews } = deck.get(), cards = scoped(deck.get(), scope.get())
       return [...queue(cards, reviews), ...cards.flatMap(items)].find(i => !seen.has(i.key)) ?? null
     },
     listen: hearAnswer,
@@ -33,7 +33,7 @@ const tutor = new Tutor(
 )
 
 /** Waits for a spoken answer or a typed one, whichever comes first. */
-function hearAnswer(signal: AbortSignal, onWords: (text: string) => void): Promise<string> {
+function hearAnswer(signal: AbortSignal, onWords: (text: string) => void, onPause: (text: string) => void): Promise<string> {
   const settled = new AbortController()
   const either = AbortSignal.any([signal, settled.signal])
   const item = tutor.state.item!
@@ -47,7 +47,7 @@ function hearAnswer(signal: AbortSignal, onWords: (text: string) => void): Promi
   if (mic) {
     // Once the whole answer has been said, a short pause is enough.
     const ending = new Ending(said => quickGrade(answer, said, item.card.type === "multi") === "right")
-    answers.push(listenOnce(mic, `${answer}, ${question.replaceAll("_", "")}`, ending, either, onWords))
+    answers.push(listenOnce(mic, `${answer}, ${question.replaceAll("_", "")}`, ending, either, onWords, onPause))
   }
   return Promise.race(answers).finally(() => { typed = null; settled.abort() })
 }

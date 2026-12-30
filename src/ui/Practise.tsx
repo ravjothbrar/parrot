@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { addSample, deck, rate } from "../app/deck"
+import { addSample, deck, rate, scope, scoped } from "../app/deck"
 import { useKeys } from "../app/keys"
 import { parts, type Item } from "../lib/cards"
 import { GRADE_NAMES, GRADES, nextDue, preview, queue, Rating, span, type Grade } from "../lib/schedule"
 import { useStore } from "../lib/store"
 import { useKeepFocus } from "./focus"
+import { Scope } from "./Scope"
 
 export function Practise() {
-  const { cards, reviews } = useStore(deck)
+  const d = useStore(deck), chosen = useStore(scope)
+  const { reviews } = d
+  const cards = useMemo(() => scoped(d, chosen), [d, chosen])
   const [now, setNow] = useState(Date.now)
   // Cards in short learning steps become due while the page is open.
   useEffect(() => {
@@ -21,12 +24,12 @@ export function Practise() {
   const item = left.find(i => visit(i) === held.current) ?? left[0]
   held.current = item ? visit(item) : ""
 
-  if (!cards.length) return <p className="quiet lead">Nothing to practise yet. <a href="#cards">Make some cards</a> or <button onClick={addSample}>add a sample deck</button>.</p>
+  if (!d.cards.length) return <p className="quiet lead">Nothing to practise yet. <a href="#cards">Make some cards</a> or <button onClick={addSample}>add a sample deck</button>.</p>
   if (!item) {
     const next = nextDue(cards, reviews)
-    return <><p className="question">Done for now.</p><p className="quiet">{next && `Next card in ${span(next - Date.now())}. `}<a href="#tutor">Talk it through with the tutor</a></p></>
+    return <><Scope /><p className="question">{cards.length ? "Done for now." : "No cards here yet."}</p><p className="quiet">{next && `Next card in ${span(next - Date.now())}. `}<a href="#tutor">Talk it through with the tutor</a></p></>
   }
-  return <Review key={visit(item)} item={item} left={left.length} />
+  return <><Scope /><Review key={visit(item)} item={item} left={left.length} /></>
 }
 
 function Review({ item, left }: { item: Item; left: number }) {

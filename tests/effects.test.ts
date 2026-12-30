@@ -5,6 +5,6 @@ import { expect, it } from "vitest"
 it("never returns a scroll call from an effect", () => {
   const ui = new URL("../src/ui/", import.meta.url)
   for (const file of readdirSync(ui).filter(f => f.endsWith(".tsx"))) {
-    expect(readFileSync(new URL(file, ui), "utf8"), file).not.toMatch(/Effect\(\(\) => [^{\n]*scroll\w*\(/)
+    expect(readFileSync(new URL(file, ui), "utf8"), file).not.toMatch(/Effect\(\(\) => [^{\n]*scroll\w*\(|return [^\n]*\bscroll\w*\(/)
   }
 })
