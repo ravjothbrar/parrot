@@ -36,14 +36,18 @@ button.primary:active { transform: scale(0.97); }
 button:disabled { opacity: 0.5; cursor: default; }
 
 .page {
-  display: grid; grid-template: "head head" auto "sidebar main" 1fr / 168px minmax(0, 552px);
-  column-gap: 56px; justify-content: center; min-height: 100dvh; padding: 72px 24px 160px;
+  display: grid; grid-template: "head head" auto "sidebar main" 1fr "foot foot" auto / 168px minmax(0, 552px);
+  column-gap: 56px; justify-content: center; min-height: 100dvh; padding: 72px 24px 32px;
 }
 header { grid-area: head; margin-bottom: 56px; }
 h1 { width: fit-content; font-size: 17px; font-weight: 620; }
 /* The bird's colours, wrapping round so that they can flow without a seam. The name is small, so its greens are deeper. */
-h1, nav a:hover { background: linear-gradient(100deg, #46b95c, #22c3ae, #0d8a8f, #2f5fe3, #15225e, #2f5fe3, #0d8a8f, #22c3ae, #46b95c) 0 0 / 200% 100% text; }
-h1 { background-image: linear-gradient(100deg, #178040, #0b7f78, #0d7a80, #2f5fe3, #15225e, #2f5fe3, #0d7a80, #0b7f78, #178040); color: transparent; animation: shimmer 7s linear infinite, glow 3.500s ease-in-out infinite; filter: drop-shadow(0 0 5px rgb(34 195 174 / 0.45)); }
+h1, nav a:hover, footer a:hover { background: linear-gradient(100deg, #46b95c, #22c3ae, #0d8a8f, #2f5fe3, #15225e, #2f5fe3, #0d8a8f, #22c3ae, #46b95c) 0 0 / 200% 100% text; }
+h1, footer a:hover { background-image: linear-gradient(100deg, #178040, #0b7f78, #0d7a80, #2f5fe3, #15225e, #2f5fe3, #0d7a80, #0b7f78, #178040); }
+h1 { color: transparent; animation: shimmer 7s linear infinite, glow 3.500s ease-in-out infinite; filter: drop-shadow(0 0 5px rgb(34 195 174 / 0.45)); }
+footer { grid-area: foot; margin-top: 96px; font-size: 13px; line-height: 19px; color: var(--soft); }
+footer a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+footer a:hover { color: transparent; text-decoration-color: #0d7a80; animation: shimmer 3.500s linear infinite; }
 .sidebar { grid-area: sidebar; position: sticky; top: 40px; align-self: start; }
 nav { display: grid; justify-items: start; gap: 6px; }
 nav a { font-size: 32px; line-height: 42px; letter-spacing: -0.03em; color: var(--soft); text-decoration: none; transition: color 0.2s, filter 0.3s; }
@@ -147,7 +151,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .body, .body p { color: var(--soft); overflow-wrap: anywhere; }
 .body b, .body mark, .body .blank { color: var(--ink); background: none; }
 .side { display: flex; gap: 14px; justify-content: end; color: var(--soft); white-space: nowrap; }
-.side:has(.rest) { display: grid; justify-items: end; }
+.side:has(.rest) { display: grid; justify-items: end; align-content: start; }
 .side > .rest, .side > .actions { grid-area: 1 / 1; }
 .rest { pointer-events: none; }
 .actions { display: flex; gap: 14px; opacity: 0; }
@@ -221,7 +225,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
   .bar { align-self: stretch; justify-content: space-between; }
   .bar button:not(.primary) { padding: 8px 6px; }
   .bar kbd { display: none; }
-  .page { grid-template: "head" auto "nav" auto "main" auto "model" 1fr / minmax(0, 1fr); padding: 32px 20px 120px; }
+  .page { grid-template: "head" auto "nav" auto "main" auto "model" 1fr "foot" auto / minmax(0, 1fr); padding: 32px 20px 24px; }
   header { margin-bottom: 28px; }
   .sidebar { display: contents; }
   nav { grid-area: nav; display: flex; gap: 18px; margin-bottom: 36px; }
@@ -245,7 +249,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
   .side, .side:has(.rest) { justify-content: start; }
 }
 @media (forced-colors: active) {
-  h1, nav a:hover { background: none; color: CanvasText; filter: none; }
+  h1, nav a:hover, footer a:hover { background: none; color: CanvasText; filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition-duration: 0.01ms !important; }

@@ -118,7 +118,7 @@ test("never scrolls sideways on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto("/")
   await page.getByRole("button", { name: "Add a sample" }).click()
-  await expect(page.getByLabel("Document name")).toHaveValue("Photosynthesis")
+  await expect(page.getByLabel("Document name")).toHaveValue("Utilitarianism")
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   for (const tab of ["Cards", "Practise", "Tutor"]) {
     await page.getByRole("link", { name: tab, exact: true }).click()
@@ -319,4 +319,15 @@ test("backs everything up, and brings back only what is missing", async ({ page 
   await expect(page.getByText("Every card in that backup is already here.")).toBeVisible()
   await restore({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") })
   await expect(page.getByText("That isn't a Parrot backup.")).toBeVisible()
+})
+
+test("offers a sample to practise, and says who made it", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.getByRole("link", { name: "Ravjoth Brar" })).toHaveAttribute("href", "https://ravjothbrar.com/")
+  await page.getByRole("button", { name: "Add a sample" }).click()
+  await expect(deckOf(page)).toHaveCount(43)
+  await page.getByRole("link", { name: "Practise" }).click()
+  await expect(page.getByText("Utilitarianism is defined by 3 claims")).toBeVisible()
+  await page.keyboard.press("Space")
+  await expect(page.getByText("What is right? Purely consequentialist - act consequentialism")).toBeVisible()
 })

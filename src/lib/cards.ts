@@ -6,10 +6,12 @@
  *   What are the stages of mitosis? >>>                          multi-line
  *   - Prophase
  *   - Metaphase
+ *     - Lined up on the equator                                   a point under the one above
  *
  *   {{Osmosis}} is the movement of water across a membrane.      cloze
  */
 export type CardBody =
+  // A line that belongs under the one above it starts with one tab per level.
   | { type: "single"; front: string; back: string }
   | { type: "multi"; front: string; lines: string[] }
   | { type: "cloze"; text: string }
@@ -33,10 +35,30 @@ const BULLET = /^\s*(?:[-*•]|\d+[.)])\s+/
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim()
 export const stripBlanks = (s: string) => s.replace(BLANK, "$1")
 
+/** How deep an answer sits under the others, and its words. */
+export function nested(line: string): { depth: number; text: string } {
+  const depth = line.match(/^\t*/)![0].length
+  return { depth, text: line.slice(depth) }
+}
+
+/** Answers without their bullets, with indentation turned into levels. Only bulleted lines can sit under another. */
+function outlined(answers: string[]): string[] {
+  const open: number[] = []
+  return answers.flatMap(a => {
+    const text = tidy(stripBlanks(a.replace(BULLET, "")))
+    if (!text) return []
+    const at = BULLET.test(a) ? a.replaceAll("\t", "    ").search(/\S/) : 0
+    // One space more or less is a slip, not a level.
+    while (open.length && open.at(-1)! > at - 2) open.pop()
+    open.push(at)
+    return "\t".repeat(open.length - 1) + text
+  })
+}
+
 /** A front plus its answers, as whichever type fits: one answer is never a list. */
 export function answerCard(front: string, answers: string[]): CardBody | null {
   const f = tidy(stripBlanks(front))
-  const lines = answers.map(a => tidy(stripBlanks(a.replace(BULLET, "")))).filter(Boolean)
+  const lines = outlined(answers)
   if (!f || !lines.length) return null
   return lines.length === 1 ? { type: "single", front: f, back: lines[0]! } : { type: "multi", front: f, lines }
 }
@@ -68,7 +90,7 @@ export function parseNotes(text: string): { cards: CardBody[]; notes: string[] }
   }
   const isCardLine = (l: string) => l.includes(">>") || terms(l).length > 0
   for (const block of text.split(/\n\s*\n/)) {
-    const lines = block.split("\n").map(l => l.replace(/^#+\s+/, "").replaceAll("\t", "  "))
+    const lines = block.split("\n").map(l => l.replace(/^#+\s+/, "").replaceAll("\t", "    "))
     const outline = lines.some(l => BULLET.test(l))
     if (!outline && !lines.some(l => l.includes(">>"))) {
       // Several sentences with blanks, one under the other, are several cards.
@@ -100,7 +122,7 @@ function belongs(line: string, head: string, outline: boolean): boolean {
 
 export function formatCard(card: CardBody): string {
   if (card.type === "single") return `${card.front} >> ${card.back}`
-  if (card.type === "multi") return `${card.front} >>>\n${card.lines.map(l => `- ${l}`).join("\n")}`
+  if (card.type === "multi") return `${card.front} >>>\n${card.lines.map(l => { const { depth, text } = nested(l); return `${"  ".repeat(depth)}- ${text}` }).join("\n")}`
   return card.text
 }
 
@@ -143,7 +165,7 @@ export function toggleBlank(text: string, index: number): string {
 /** What the reader is asked, and what counts as the answer. */
 export function prompt({ card, term }: Item): { question: string; answer: string } {
   if (card.type === "single") return { question: card.front, answer: card.back }
-  if (card.type === "multi") return { question: card.front, answer: card.lines.join(", ") }
+  if (card.type === "multi") return { question: card.front, answer: card.lines.map(l => nested(l).text).join(", ") }
   const question = parts(card.text).map(p => (p.blank && p.text === term ? "____" : p.text)).join("")
   return { question, answer: term ?? "" }
 }

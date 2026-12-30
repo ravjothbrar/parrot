@@ -36,7 +36,8 @@ In a sentence with blanks, click any word to blank it or show it. Neighbouring b
 
 **Importing.** *Import a folder* takes a directory from your computer: directories inside it become folders, and files become documents. *Import files*, next to a folder's name, adds documents to that folder. It reads Markdown, plain text, CSV and TSV:
 
-- Lines in the notation above become cards, whether one per line, in paragraphs or in an outline. Answers in an outline are indented under their question.
+- Lines in the notation above become cards, whether one per line, in paragraphs or in an outline. Answers in an outline are indented under their question, and can have points of their own under them.
+- `Question→Answer` and `Question >>1.`, as some outliners export them, are read too, and bold and italics are dropped.
 - In a table the first column is the question and the others are its answers. A heading row such as `Front,Back` is ignored.
 - Anything else is kept as notes for Gemma to make into cards.
 

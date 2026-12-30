@@ -8,11 +8,25 @@ export const canRead = (name: string) => READABLE.some(end => name.toLowerCase()
 export function parseFile(name: string, text: string): Imported {
   text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
   const table = /\.(csv|tsv)$/i.exec(name)
-  if (!table) return parseNotes(text)
+  if (!table) return parseNotes(plain(text))
   const [first, ...rest] = parseTable(text, table[1]!.toLowerCase() === "tsv" ? "\t" : ",")
   const headed = first && /^(front|question|term|prompt)$/i.test(first[0]!.trim())
   const rows = headed ? rest : [first ?? [], ...rest]
   return { cards: rows.flatMap(([front = "", ...answers]) => answerCard(front, answers) ?? []), notes: [] }
+}
+
+/** Markdown and outliner exports, in the app's own notation: no bold or italics, `Q→A` as `Q >> A`, `Q >>1.` as `Q >>>`. */
+function plain(text: string): string {
+  return text.split("\n").filter(l => !/^\s*(?:[-*•]|\d+[.)])\s*$/.test(l)).map(line => {
+    const [, bullet = "", rest = ""] = line.match(/^(\s*(?:(?:[-*•]|\d+[.)])\s+)?)(.*)$/)!
+    return bullet + rest
+      .replace(/^#+\s+/, "")
+      .replace(/\*{2,}/g, "").replace(/\*([^*]*)\*/g, "$1")
+      .replace(/\{\{(\s*)(.*?)(\s*)\}\}/g, "$1{{$2}}$3")
+      .replace(/^([^→]*\S)→(\s*\S[^→]*)$/, "$1 >> $2")
+      .replace(/>>1\.\s*$/, ">>>")
+      .replace(/ {2,}/g, " ").trimEnd()
+  }).join("\n")
 }
 
 function parseTable(text: string, comma: string): string[][] {

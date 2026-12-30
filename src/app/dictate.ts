@@ -1,5 +1,5 @@
 import { listen, openMicrophone, type Microphone } from "../ai/ears"
-import { parseNotes, terms } from "../lib/cards"
+import { nested, parseNotes, terms } from "../lib/cards"
 import { Passages } from "../lib/dictation"
 import { createStore } from "../lib/store"
 import { addCards, addPassage, deck, lastWords } from "./deck"
@@ -23,7 +23,7 @@ let attempt = 0
 /** Technical terms from the cards, this document's first and then the newest, which the recogniser should expect to hear again. */
 export function vocabulary(doc: string): string {
   const cards = deck.get().cards.toReversed()
-  const all = [...cards.filter(c => c.doc === doc), ...cards.filter(c => c.doc !== doc)].flatMap(c => (c.type === "cloze" ? terms(c.text) : c.type === "single" ? [c.back] : c.lines))
+  const all = [...cards.filter(c => c.doc === doc), ...cards.filter(c => c.doc !== doc)].flatMap(c => (c.type === "cloze" ? terms(c.text) : c.type === "single" ? [c.back] : c.lines.map(l => nested(l).text)))
   return [...new Set(all)].filter(t => t.split(" ").length <= 3).slice(0, 60).join(", ")
 }
 

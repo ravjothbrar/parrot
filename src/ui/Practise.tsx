@@ -4,6 +4,7 @@ import { useKeys } from "../app/keys"
 import { parts, type Item } from "../lib/cards"
 import { GRADE_NAMES, GRADES, nextDue, preview, queue, Rating, span, type Grade } from "../lib/schedule"
 import { useStore } from "../lib/store"
+import { Line } from "./CardView"
 import { useKeepFocus } from "./focus"
 import { Scope } from "./Scope"
 
@@ -80,7 +81,7 @@ export function Face({ item: { card, term }, shown }: { item: Item; shown: numbe
       <p className="question">{card.front}</p>
       {card.type === "single"
         ? <p className={shown ? "answer" : "answer hidden"} aria-hidden={!shown}>{card.back}</p>
-        : <ul className="answer branch">{card.lines.map((l, i) => <li key={i} className={i < shown ? "" : "hidden"} aria-hidden={i >= shown}>{l}</li>)}</ul>}
+        : <ul className="answer branch">{card.lines.map((l, i) => <Line key={i} line={l} className={i < shown ? "" : "hidden"} aria-hidden={i >= shown} />)}</ul>}
     </>
   )
 }

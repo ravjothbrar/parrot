@@ -1,4 +1,5 @@
-import { fingerprint, isCard, type Card, type CardBody } from "../lib/cards"
+import { fingerprint, isCard, parseNotes, type Card, type CardBody } from "../lib/cards"
+import sample from "./sample.txt?raw"
 import { split } from "../lib/dictation"
 import { moveBefore, putBack } from "../lib/order"
 import { review, type Grade, type Reviews } from "../lib/schedule"
@@ -202,16 +203,10 @@ export const writeByHand = (doc: string) => update(d => ({
 }))
 export const removePassage = (id: string) => update(d => ({ passages: d.passages.filter(p => p.id !== id) }))
 
-const SAMPLE: CardBody[] = [
-  { type: "cloze", text: "{{Photosynthesis}} turns light into chemical energy inside the {{chloroplast}}." },
-  { type: "multi", front: "What are the two stages of photosynthesis?", lines: ["Light-dependent reactions", "The Calvin cycle"] },
-  { type: "single", front: "Where does the Calvin cycle happen?", back: "In the stroma" },
-  { type: "cloze", text: "The light-dependent reactions happen in the {{thylakoid}} membrane." },
-  { type: "single", front: "Which gas do plants release during photosynthesis?", back: "Oxygen" },
-]
+/** Notes on Utilitarianism, to try things out with. */
 export function addSample(): string {
-  const doc = addDoc(addFolder("Biology"), "Photosynthesis")
-  addCards(doc, SAMPLE)
+  const doc = addDoc(addFolder("Philosophy"), "Utilitarianism")
+  addCards(doc, parseNotes(sample).cards)
   return doc
 }
 

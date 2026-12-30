@@ -1,12 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
-import { formatCard, isWord, parseCard, toggleBlank, words, type CardBody } from "../lib/cards"
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent } from "react"
+import { formatCard, isWord, nested, parseCard, toggleBlank, words, type CardBody } from "../lib/cards"
 import { nextField } from "../lib/insert"
 
 /** A card at rest: the prompt in black, what you have to recall in grey, or the other way round for blanks. */
 export function CardView({ body, onChange }: { body: CardBody; onChange?: (body: CardBody) => void }) {
   if (body.type === "single") return <p><b>{body.front}</b> {body.back}</p>
   if (body.type === "multi") {
-    return <><p><b>{body.front}</b></p><ul className="branch">{body.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></>
+    return <><p><b>{body.front}</b></p><ul className="branch">{body.lines.map((l, i) => <Line key={i} line={l} />)}</ul></>
   }
   return (
     <p className="cloze">
@@ -24,6 +24,12 @@ export function CardView({ body, onChange }: { body: CardBody; onChange?: (body:
       })}
     </p>
   )
+}
+
+/** One answer of a list, set in under the one it belongs to. */
+export function Line({ line, ...rest }: { line: string } & HTMLAttributes<HTMLLIElement>) {
+  const { depth, text } = nested(line)
+  return <li {...rest} style={depth ? { marginLeft: depth * 20 } : undefined}>{text}</li>
 }
 
 export const NOTATION = "question >> answer,  question >>> for a list,  {{blank}} for a gap"

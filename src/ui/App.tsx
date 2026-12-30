@@ -56,6 +56,7 @@ export function App() {
         <ModelStatus />
       </div>
       <main key={`${tab}/${doc}`}>{tab === "cards" && doc ? <Document id={doc} /> : <Page />}</main>
+      <footer>Made by <a href="https://ravjothbrar.com/">Ravjoth Brar</a></footer>
       <Notice />
     </div>
   )

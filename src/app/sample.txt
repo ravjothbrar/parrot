@@ -1,0 +1,225 @@
+Utilitarianism is defined by 3 claims >>>
+- What is right? Purely consequentialist - act consequentialism
+- What is good? Only happiness matters - hedonism
+- Who counts? No one's happiness counts more than anyone else's - equality
+
+Summary of hedonistic act utilitarianism >>>
+- Focuses on maximising pleasure
+- Only pick the action which leads to the greatest happy outcome
+- Actions are not judged 'in themselves', but by what consequences they have
+- Our actions are morally right if they bring about the greatest happiness
+
+Overall claim of Bentham's quantitative hedonistic utilitarianism >> In judging actions to be morally right or wrong we should only account for the total amount of happiness that they may produce
+
+Bentham takes utility to mean >>>
+- The property of an object or action in virtue whereby it
+- Tends to produce happiness
+
+Bentham takes interest to mean >>>
+- A thing is said to be for the interest of an individual
+- When it tends to:
+- Add to the sum total of his pleasures
+- Or diminish the sum total of his pains
+
+What is hedonism >> The claim that pleasure, as happiness, is the only good
+
+Bentham's felicific calculus means >>>
+- The means of calculating pleasures and pains of a single action and adding them up on a single scale.
+- Total amount of happiness = sum total of everyone's pleasures - the sum total of everyone's pains
+
+Why would a random person believe in utilitarianism >>>
+- Its intuitive appeal
+  - Everyone only cares about happiness
+  - The only things that motivate people are pleasure and pain
+
+Why might someone object to Bentham's normative ethical theory >>>
+- It's too simple
+- Is happiness the only thing that matters?
+- Would we try and violate someone's rights to cause happiness
+
+Is happiness a 'continuity of highly pleasurable excitement'? >>>
+- No
+- It is 'moments of such'
+- Variety, activity, and realistic expectations all play a role in our happiness
+
+How can we tell if a pleasure is more valuable than another, rather than just more pleasurable >>>
+- If everyone who has experienced two types of pleasure prefers one to the other
+- Then the type they prefer is more valuable
+  - To ensure they are considering quality, and not quantity
+- A pleasure is higher only if people who have experience of both types of pleasure prefer that same pleasure
+- Even if that pleasure brings pain with it
+- OR if they would choose it over a greater quantity of the other type of pleasure
+
+Does Mill believe that people prefer 'higher' pleasures >>>
+- He believes that as long as physical needs are met
+- People prefer the pleasures of thought, feeling, and imagination
+- Even though you may experience pain, boredom, or dissatisfaction
+- 'tis better to have loved and lost than never to have loved at all'
+
+Mill claims valuing only pleasure is a {{doctrine worthy of a swine}}
+
+Why would we rather be a dissatisfied human than a satisfied pig? >> Dignity is essential for happiness
+
+However, Mill does clarify you must consult people who {{know what they are talking about}} - having been to an art gallery once {{does not count as having experienced art}} - they must be {{"completely acquainted"}} with it
+
+Def of absolutism >> actions are inherently wrong or right, regardless of their consequences.
+
+What is psychological hedonism >>>
+- Motivation - Descriptive
+- We are motivated to seek pleasure and avoid pain
+- The only intrinsic good and bad is pleasure and pain
+- 'Nature has placed us under the governance of two sovereign masters - pleasure and pain'
+
+Egalitarian means {{all pleasures are considered equal}}
+
+Democratic utilitarianism means {{no-one's pleasures count more than any others' - they are all weighted as one}}
+
+Mill presents a {{progressive}} view of happiness which transitions from pleasure of the {{body}} to pleasures of the {{mind}}
+
+Mill also argues that the best path to go from lower to refined higher pleasures is through {{Education}} which doesn't bring forth potential, instead {{unlocking}} it
+
+Mill sees pleasure as a state of {{body}} and happiness as a state of the {{mind}}
+
+Bentham's theory is not {{egalitarian}} but instead {{anti-egalitarian}}
+
+What is ethical hedonism >>>
+- Prescriptive theory
+- How we ought to act in any given circumstance
+
+What needs to be considered in the hedonic/felicific calculus >>>
+- Intensity
+- Duration
+- Certainty
+- Propinquity - how soon it is to happen
+- THE FURTHER EFFECTS
+- Fecundity - Likelihood it leads to more pleasure
+- Purity - Likelihood it prevents more pain
+
+Fallacy of Equivocation >>>
+- Using different meanings of words to mean the same thing
+- E.g.
+  - Desirability
+  - Historically, owning slaves has been desired by so many people
+  - This is not desirable!
+
+Fallacy of Composition >>>
+- We assume the whole has the same qualities of the part
+- E.g.
+  - If someone is/wants to be happy
+  - That means everyone is/wants to be happy
+
+Summarise Mill's proof of happiness in 3 components, and criticise each one as well >>>
+- Happiness is a good
+  - Argument
+    - The evidence that something is desirable, is that it is desired
+    - Each person desires their own happiness
+    - Each person's own happiness is desirable
+  - Criticism
+    - Fallacy of Equivocation
+      - Desirability has two different meanings
+      - Can be descriptive - able to be desired
+      - Can be normative - ought to be desired
+      - e.g.
+      - Owning slaves has been desired, but is it desirable?
+- General happiness is a good for all
+  - Argument
+    - General happiness is desirable
+    - Happiness is a good to each person
+    - General happiness is a good to all
+  - Criticism
+    - Fallacy of Composition
+      - To assume the whole has the properties of the parts is often incorrect
+      - Every member of the universe has a mother, does that mean the universe has a mother?
+- Happiness is the only good we seek
+  - Argument
+    - Happiness is one of the ends of conduct
+    - Money can be ends of conduct
+    - As it causes happiness
+    - Everything is an end if it causes happiness
+    - Happiness is the only end
+- Summary
+  - His proof is a formal deductive argument
+  - Mill is uncertain as he says in the beginning of the chapter
+  - As Mill is an empiricist
+    - Believes you can only learn through the senses
+    - Tabula rasa - blank slate
+
+Why would we not plug into Nozick's experience machine >>>
+- We value veridical experiences
+- We value being in contact with reality
+
+Aim of Nozick's Experience Machine >>>
+- To challenge the claim for psychological hedonism and therefore undermine ethical hedonism
+- Therefore, proving that happiness is not the only intrinsic good - and disproving Bentham's act utilitarianism
+
+Preference utilitarianism >> Non-hedonistic utilitarianism that argues we shouldn't maximise pleasure, but the satisfaction of people's preferences
+
+Preference utilitarianism is a solution to the thought experiment {{Nozick's experience machine}}
+
+What is the issue of calculation >>>
+- Fatal practical flaw
+- We can't know Bentham's felicific calculus - (length, intensity, certainty, propinquity - fecundity and purity) before we experience the pleasure
+- Also facing the issue of incommensurability wherein it is impossible to objectively compare subjective utiles of pleasure
+- Moreover, who are we meant to consider in said calculus - if we consider all living beings, the variables tend to infinity and the hedonic calculus becomes paralysed
+- Therefore, utilitarianism fails due to the issue of calculation
+
+Mill's challenge in altering utilitarianism is to make rights an empirical reality >>>
+- He does this by grounding justice in utility
+- There are rights so basic and fundamental
+  - Duties of justice
+  - Perfect duties - we have a responsibility to supply and uphold them from the state
+  - Imperfect duties - not owed to specific individuals, but are nice to do, we have a choice
+
+What is the issue of justice >>>
+- Tyranny of the Majority
+  - Onlookers vs person being tortured
+  - Onlookers gain a larger sum of utiles than the pain the person receives
+  - therefore, utilitarianism says this is morally correct
+  - Clearly, this disregards their rights and is intuitively abhorrent
+
+What is the issue of partiality >>>
+- Utilitarianism is democratic, it expects us to be impartial
+- If it is correct, we 'ought' to spend all our time + money to maximise pleasure
+- In reality, we are partial as we are willing to buy a present for family and friends (even though this probably is not the absolute best way to maximise utility)
+- Therefore utilitarianism is too demanding - and the issue of partiality weakens utilitarianism
+
+What is the issue of intention >>>
+- Utilitarianism ignores the moral value of intentions which is counter-intuitive
+- Two scientists release a deadly virus in a town
+- One does accidentally as they were studying it to find a cure
+- One does purposefully and with murderous intent
+- To utilitarianism they are equally immoral
+- Intuitively, we would view the murderous one as more immoral
+- Therefore, utilitarianism fails to acknowledge intentions, which is counter-intuitive
+
+What is the issue of integrity >>>
+- Williams gives the example of George, the chemistry PhD student looking for a job
+- George is struggling to support his family, and another scientist offers him a job developing chemical weapons
+- George is strongly opposed to developing chemical weapons due to a personal traumatic experience where he observed them in use
+- George is also worried that if he does not take this job, someone more enthusiastic may develop more chemical weapons quicker and therefore cause more harm
+- Utilitarianism would advise that George 'ought' to take the job, to maximise utility
+- But fails to address his personal values - failing to respect integrity
+
+Base claim of rule utilitarianism >> an action is right iff it complies with rules that, if everyone followed, would bring about the greatest amount of happiness
+
+Smart's objection to rule utilitarianism >>>
+- It leads to 'rule worship' - rule fetishism
+- There will always be a scenario where the rule should be broken to produce the greatest amount of happiness
+- When discerning when to break this rule, you are considering the balance of happiness and that forms your judgement
+- Therefore, rule utilitarianism collapses into act utilitarianism - returning to a hedonistic mindset
+
+Rule utilitarians, despite Smart's objection, would insist that >>>
+- Morality should be understood as a set of rules
+  - We are focused on the long-term, the whole picture, and reliability - not considering each action in and of itself
+- Rule utilitarianism is better than act utilitarianism as:
+  - It does not fall victim to the issue of calculation - after working out rules, no calculation
+  - It deals with Tyranny of the Majority as rules requiring fairness & justice can be used
+  - The rule allows partiality and respects both partiality and impartiality
+
+What can be an underlying issue with hedonistic utilitarianism to extensively analyse >>>
+- Is pleasure the only good? (is hedonism right?)
+- Nozick's experience machine seems to argue against that
+
+Rule fetishism explained >>>
+- Rigidly following a rule can lead to a bad outcome in certain scenarios
+- It would be foolish to not break the rule due to the obvious balance of pleasure over pain
