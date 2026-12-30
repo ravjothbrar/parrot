@@ -72,6 +72,8 @@ test("practises with the keyboard until nothing is due", async ({ page }) => {
   await type(page, "One? >> 1")
   await type(page, "Two? >>> \n- a\n- b\n")
   await page.getByRole("link", { name: "Practise" }).click()
+  // The Cards page shows the question too, so wait for something only Practise has.
+  await expect(page.getByRole("button", { name: "Show answer" })).toBeVisible()
   await expect(page.getByText("One?")).toBeVisible()
   await page.keyboard.press("Space")
   await expect(page.getByRole("button", { name: /Good/ })).toBeVisible()

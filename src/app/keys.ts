@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 
 /** Page-wide shortcuts. They stand aside while typing, and for buttons that already use the key. */
 export function useKeys(handle: (key: string) => boolean | void) {
   const latest = useRef(handle)
   latest.current = handle
-  useEffect(() => {
+  // Listening starts before the page is painted, so a key pressed the moment it appears counts.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const target = e.target as HTMLElement
