@@ -1,0 +1,121 @@
+/**
+ * Cards and the plain-text notation they are typed, edited and copied in:
+ *
+ *   What is the powerhouse of the cell? >> The mitochondrion     single line
+ *
+ *   What are the stages of mitosis? >>>                          multi-line
+ *   - Prophase
+ *   - Metaphase
+ *
+ *   {{Osmosis}} is the movement of water across a membrane.      cloze
+ */
+export type CardBody =
+  | { type: "single"; front: string; back: string }
+  | { type: "multi"; front: string; lines: string[] }
+  | { type: "cloze"; text: string }
+
+export type Card = CardBody & { id: string; created: number }
+
+/** One thing to recall. A cloze card has one per distinct blank, each on its own schedule. */
+export type Item = { key: string; card: Card; term?: string }
+
+/** Whether something read from storage can be shown as a card. */
+export function isCard(x: unknown): x is CardBody {
+  const c = (x ?? {}) as Record<string, unknown>
+  const text = (v: unknown) => typeof v === "string"
+  if (c.type === "cloze") return text(c.text)
+  if (!text(c.front)) return false
+  return c.type === "single" ? text(c.back) : c.type === "multi" && Array.isArray(c.lines) && c.lines.every(text)
+}
+
+const BLANK = /\{\{(.+?)\}\}/g
+const BULLET = /^\s*(?:[-*•]|\d+[.)])\s+/
+const tidy = (s: string) => s.replace(/\s+/g, " ").trim()
+export const stripBlanks = (s: string) => s.replace(BLANK, "$1")
+
+/** A front plus its answers, as whichever type fits: one answer is never a list. */
+export function answerCard(front: string, answers: string[]): CardBody | null {
+  const f = tidy(stripBlanks(front))
+  const lines = answers.map(a => tidy(stripBlanks(a.replace(BULLET, "")))).filter(Boolean)
+  if (!f || !lines.length) return null
+  return lines.length === 1 ? { type: "single", front: f, back: lines[0]! } : { type: "multi", front: f, lines }
+}
+
+export function clozeCard(text: string): CardBody | null {
+  const t = tidy(text).replace(/\{\{\s*(.*?)\s*\}\}/g, (_, inner: string) => (inner ? `{{${inner}}}` : ""))
+  return terms(t).length ? { type: "cloze", text: t } : null
+}
+
+export function parseCard(source: string): CardBody | null {
+  const [first = "", ...rest] = source.trim().split("\n")
+  const arrow = first.match(/^(.*?)\s*>>>?\s*(.*)$/)
+  if (arrow) return answerCard(arrow[1]!, [arrow[2]!, ...rest])
+  return clozeCard(source)
+}
+
+/** Reads pasted text: cards, as "Copy as text" writes them, and whatever else is there as notes. */
+export function parseNotes(text: string): { cards: CardBody[]; notes: string[] } {
+  const cards: CardBody[] = [], notes: string[] = []
+  for (const block of text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)) {
+    const card = parseCard(block)
+    if (card) cards.push(card)
+    else notes.push(block)
+  }
+  return { cards, notes }
+}
+
+export function formatCard(card: CardBody): string {
+  if (card.type === "single") return `${card.front} >> ${card.back}`
+  if (card.type === "multi") return `${card.front} >>>\n${card.lines.map(l => `- ${l}`).join("\n")}`
+  return card.text
+}
+
+/** Distinct blanks, in reading order. */
+export function terms(text: string): string[] {
+  return [...new Set([...text.matchAll(BLANK)].map(m => m[1]!))]
+}
+
+export function items(card: Card): Item[] {
+  if (card.type !== "cloze") return [{ key: card.id, card }]
+  return terms(card.text).map(term => ({ key: `${card.id}:${term}`, card, term }))
+}
+
+export type Part = { text: string; blank: boolean }
+
+/** Splits a cloze sentence into plain text and blanks. */
+export function parts(text: string): Part[] {
+  return text.split(/(\{\{.+?\}\})/).filter(Boolean).map(s =>
+    s.startsWith("{{") ? { text: s.slice(2, -2), blank: true } : { text: s, blank: false })
+}
+
+/** Splits further into the words a reader can click to blank or unblank. */
+export function words(text: string): Part[] {
+  return parts(text).flatMap(p =>
+    p.blank ? [p] : (p.text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*[\p{L}\p{N}]|[\p{L}\p{N}]|[^\p{L}\p{N}]+/gu) ?? []).map(text => ({ text, blank: false })))
+}
+
+export const isWord = (p: Part) => p.blank || /[\p{L}\p{N}]/u.test(p.text)
+
+/** Blanks or unblanks the nth piece of words(text). Neighbouring blanks join: Calvin + cycle is one term. */
+export function toggleBlank(text: string, index: number): string {
+  const all = words(text)
+  if (!all[index] || !isWord(all[index])) return text
+  return all
+    .map((p, i) => ((i === index ? !p.blank : p.blank) ? `{{${p.text}}}` : p.text))
+    .join("")
+    .replace(/\}\}([ -])\{\{/g, "$1")
+}
+
+/** What the reader is asked, and what counts as the answer. */
+export function prompt({ card, term }: Item): { question: string; answer: string } {
+  if (card.type === "single") return { question: card.front, answer: card.back }
+  if (card.type === "multi") return { question: card.front, answer: card.lines.join(", ") }
+  const question = parts(card.text).map(p => (p.blank && p.text === term ? "____" : p.text)).join("")
+  return { question, answer: term ?? "" }
+}
+
+/** Two cards that ask the same thing, whatever their punctuation or capitals. */
+export function fingerprint(card: CardBody): string {
+  const s = card.type === "cloze" ? stripBlanks(card.text) : card.front
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+}

@@ -1,0 +1,7 @@
+node_modules
+dist
+public/runtime
+public/licenses
+test-results
+playwright-report
+*.xnnpack_cache

@@ -1,0 +1,76 @@
+import { listen, openMicrophone, type Microphone } from "../ai/ears"
+import { parseNotes, terms } from "../lib/cards"
+import { Passages } from "../lib/dictation"
+import { createStore } from "../lib/store"
+import { addCards, addPassage, deck, lastWords } from "./deck"
+
+export type Dictation = {
+  status: "off" | "starting" | "on" | "finishing"
+  /** Words already handed to the card writer, words that are settled, and words still being recognised. */
+  sent: string
+  settled: string
+  draft: string
+  error: string | null
+}
+const OFF: Dictation = { status: "off", sent: "", settled: "", draft: "", error: null }
+export const dictation = createStore<Dictation>(OFF)
+
+let mic: Microphone | null = null
+let ear: ReturnType<typeof listen> | null = null
+let attempt = 0
+/** The deck's own technical terms, newest first, which the recogniser should expect to hear again. */
+export function vocabulary(): string {
+  const all = deck.get().cards.toReversed().flatMap(c => (c.type === "cloze" ? terms(c.text) : c.type === "single" ? [c.back] : c.lines))
+  return [...new Set(all)].filter(t => t.split(" ").length <= 3).slice(0, 60).join(", ")
+}
+
+export async function startDictation() {
+  const now = dictation.get().status
+  if (now === "on" || now === "starting") return
+  const mine = ++attempt
+  dictation.set({ ...OFF, status: "starting" })
+  let opened: Microphone | null
+  try { opened = await openMicrophone({ aloud: false }, () => mine === attempt) }
+  catch (e) {
+    if (mine === attempt) dictation.set({ ...OFF, error: (e as Error).message })
+    return
+  }
+  if (!opened) return
+  mic = opened
+  const passages = new Passages()
+  let sent = "", before = ""
+  dictation.set({ ...OFF, status: "on" })
+  ear = listen(opened, vocabulary(), (t, _events, last) => {
+    const passage = passages.next(t.final, last)
+    if (passage) {
+      addPassage({ text: passage, before })
+      before = lastWords(passage)
+      sent = [sent, passage].filter(Boolean).join(" ")
+    }
+    if (last) opened.close()
+    if (mine !== attempt) return
+    // Ending without being asked to means the recogniser stopped.
+    const error = last && dictation.get().status === "on" ? "Speech recognition stopped. Your words so far are saved." : null
+    dictation.set(d => ({ ...d, status: last ? "off" : d.status, sent, settled: t.final.slice(sent.length).trim(), draft: last ? "" : t.draft, error }))
+  })
+}
+
+export function stopDictation() {
+  const { status } = dictation.get()
+  if (status === "starting") { attempt++; return dictation.set(OFF) }
+  if (status !== "on") return
+  dictation.set(d => ({ ...d, status: "finishing" }))
+  ear?.stop()
+  mic?.close()
+  ear = mic = null
+}
+
+export const toggleDictation = () => (dictation.get().status === "off" ? void startDictation() : stopDictation())
+export const clearDictation = () => dictation.set(OFF)
+
+/** Typed or pasted text: whatever is written as a card is one, and the rest goes through the same writer as speech. */
+export function submitText(text: string) {
+  const { cards, notes } = parseNotes(text)
+  if (cards.length) addCards(cards)
+  if (notes.length) addPassage({ text: notes.join("\n"), before: "" })
+}
