@@ -3,6 +3,8 @@ import { gemma, generate } from "../ai/gemma"
 import { tutorMessage } from "../ai/prompts"
 import { prepareSpeech, speak, unlockVoice } from "../ai/voice"
 import { items, prompt } from "../lib/cards"
+import { Ending } from "../lib/dictation"
+import { quickGrade } from "../lib/grade"
 import { queue } from "../lib/schedule"
 import { createStore } from "../lib/store"
 import { Tutor, type TutorState } from "../lib/tutor"
@@ -42,7 +44,11 @@ function hearAnswer(signal: AbortSignal, onWords: (text: string) => void): Promi
       either.addEventListener("abort", () => resolve(""))
     }),
   ]
-  if (mic) answers.push(listenOnce(mic, `${answer}, ${question.replaceAll("_", "")}`, either, onWords))
+  if (mic) {
+    // Once the whole answer has been said, a short pause is enough.
+    const ending = new Ending(said => quickGrade(answer, said, item.card.type === "multi") === "right")
+    answers.push(listenOnce(mic, `${answer}, ${question.replaceAll("_", "")}`, ending, either, onWords))
+  }
   return Promise.race(answers).finally(() => { typed = null; settled.abort() })
 }
 

@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { ears } from "../ai/ears"
 import { gemma, loadGemma, MODEL_GB } from "../ai/gemma"
-import { addCards, deck, SAMPLE } from "../app/deck"
+import { addSample, deck } from "../app/deck"
 import { useKeys } from "../app/keys"
 import { answerByTyping, interruptTutor, skipCard, startTutor, stopTutor, tutoring } from "../app/tutoring"
 import { useStore } from "../lib/store"
@@ -16,7 +16,7 @@ export function Tutor() {
     return running ? interruptTutor() : t.starting ? stopTutor() : void startTutor()
   })
 
-  if (!cards.length) return <p className="quiet lead">The tutor asks about your own cards. <a href="#cards">Make some</a> or <button onClick={() => addCards(SAMPLE)}>add a sample deck</button>.</p>
+  if (!cards.length) return <p className="quiet lead">The tutor asks about your own cards. <a href="#cards">Make some</a> or <button onClick={addSample}>add a sample deck</button>.</p>
 
   if (!running) {
     return (

@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import { formatCard, isWord, parseCard, toggleBlank, words, type CardBody } from "../lib/cards"
+import { nextField } from "../lib/insert"
 
 /** A card at rest: the prompt in black, what you have to recall in grey, or the other way round for blanks. */
 export function CardView({ body, onChange }: { body: CardBody; onChange?: (body: CardBody) => void }) {
@@ -68,10 +69,20 @@ export function CardEditor({ body, onSave, onCancel }: { body: CardBody | string
         onKeyDown={e => {
           if (e.key === "Escape") { left.current = true; onCancel() }
           else if (e.key === "Enter" && !e.shiftKey && (e.metaKey || e.ctrlKey || !text.includes(">>>"))) { e.preventDefault(); save() }
+          else tabToAnswer(e)
         }} />
       <small>{invalid ? `Write it as ${NOTATION}` : text.includes(">>>") ? "Enter for a new line. Click away to save, Esc to cancel." : "Enter to save, Esc to cancel."}</small>
     </div>
   )
+}
+
+/** Tab goes from a question to its answer. Anywhere else it leaves the box, as usual. */
+export function tabToAnswer(e: KeyboardEvent<HTMLTextAreaElement>) {
+  const box = e.currentTarget
+  const to = e.key === "Tab" && !e.shiftKey ? nextField({ text: box.value, start: box.selectionEnd, end: box.selectionEnd }) : null
+  if (to === null) return
+  e.preventDefault()
+  box.setSelectionRange(to, to)
 }
 
 /** Grows a text box to fit its words. */

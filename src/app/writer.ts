@@ -28,14 +28,14 @@ async function work() {
   }
 }
 
-async function write({ text, before }: Passage) {
+async function write({ doc, text, before }: Passage) {
   let output = "", used = 0
   const read = (done: boolean) => {
     const found = readSuggestions(output, done)
     for (; used < found.length; used++) {
       const s = found[used]!
-      if (s.kind === "card") suggest(s.body)
-      else suggestSkip(s.text)
+      if (s.kind === "card") suggest(doc, s.body)
+      else suggestSkip(doc, s.text)
     }
   }
   for await (const chunk of generate("cards", cardsMessage(text, before))) {
@@ -44,7 +44,7 @@ async function write({ text, before }: Passage) {
   }
   read(true)
   // An answer nobody can read must not cost the learner their words.
-  if (!used) suggestSkip(text)
+  if (!used) suggestSkip(doc, text)
 }
 
 export function startWriter() {

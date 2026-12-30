@@ -5,18 +5,22 @@ import { level } from "../ai/level"
 import { writing } from "../app/writer"
 import { tutoring } from "../app/tutoring"
 import { Glide } from "../lib/glide"
+import { BITE, peck, PECK_SECONDS, SEEDS, seedShown } from "../lib/peck"
 import { useStore } from "../lib/store"
 import type { Tab } from "./App"
 
+/** In pixels: how far a hop carries the bird, how high, and how far in front of its feet the beak lands. */
+const REACH = 8, HEIGHT = 11, BEAK = 9
 const PERCH: Record<Tab, number> = { cards: 0.93, practise: 0.8, tutor: 0.67 }
 
 /**
- * The parrot on the line under the title. It walks along as a model downloads, leans in while you talk, bobs while the
+ * The parrot on the line under the title. It walks along as a model downloads, eating the
+ * seeds ahead of it, leans in while you talk, bobs while the
  * model thinks and moves its beak in time with the voice.
  */
 export function Parrot({ tab }: { tab: Tab }) {
   const g = useStore(gemma), e = useStore(ears), w = useStore(writing), t = useStore(tutoring)
-  const bird = useRef<SVGSVGElement>(null), walker = useRef<HTMLDivElement>(null), done = useRef<HTMLDivElement>(null)
+  const bird = useRef<SVGSVGElement>(null), walker = useRef<HTMLDivElement>(null), done = useRef<HTMLDivElement>(null), food = useRef<HTMLDivElement>(null)
   const progress = g.status === "loading" && !g.cached ? g.progress : e.status === "loading" ? e.progress : null
   const thinking = w.busy || t.phase === "thinking" || g.status === "warming"
 
@@ -27,7 +31,7 @@ export function Parrot({ tab }: { tab: Tab }) {
     const still = matchMedia("(prefers-reduced-motion: reduce)")
     // The bird stands at the end of the bar, or on its perch, plus whatever distance is left from the last change of place.
     const bar = new Glide(0, 1.5), gap = new Glide(0, 0.7)
-    let frame = 0, last = performance.now(), beak = 0, lean = 0, loading = false, place = goal.current.perch
+    let frame = 0, last = performance.now(), beak = 0, lean = 0, loading = false, pecking = -1, eaten = -1, width = 0, place = goal.current.perch
     const draw = (now: number) => {
       const { progress, perch } = goal.current
       // After a stay in the background there is nothing to catch up on.
@@ -36,7 +40,11 @@ export function Parrot({ tab }: { tab: Tab }) {
       const at = place + gap.value
       if ((progress !== null) !== loading) {
         loading = progress !== null
-        if (loading) bar.jump(progress!)
+        if (loading) {
+          bar.jump(progress!)
+          eaten = SEEDS.findLastIndex(s => s <= progress!)
+          width = done.current!.offsetWidth
+        }
       }
       if (loading) bar.step(progress!, dt)
       const next = loading ? bar.value : perch
@@ -49,7 +57,29 @@ export function Parrot({ tab }: { tab: Tab }) {
         beak += (level.spoken - beak) * 0.5
         lean += (level.heard - lean) * 0.2
       }
-      walker.current!.style.transform = `translateX(${((place + gap.value) * 100).toFixed(3)}%)`
+      // Food. A hop starts early enough for the beak to come down on the next seed.
+      const ahead = SEEDS[eaten + 1]
+      if (loading && !still.matches && pecking < 0 && ahead !== undefined && Math.abs(gap.value) < 0.01) {
+        const away = (ahead - place) * width - bar.speed * width * BITE * PECK_SECONDS
+        if (away <= REACH + BEAK) pecking = 0
+      }
+      if (pecking >= 0) {
+        const before = pecking
+        pecking += dt / PECK_SECONDS
+        // Whatever the beak covers goes in one bite.
+        if (before < BITE && pecking >= BITE) while (eaten + 1 < SEEDS.length && (SEEDS[eaten + 1]! - place) * width <= REACH + BEAK + 4) eaten++
+        if (pecking >= 1) pecking = -1
+      }
+      while (eaten + 1 < SEEDS.length && loading && SEEDS[eaten + 1]! <= bar.value) eaten++
+      const { hop, reach, dip } = peck(pecking)
+      SEEDS.forEach((s, i) => {
+        const seed = food.current!.children[i] as HTMLElement
+        const shown = loading ? seedShown(s, bar.value) : 0
+        seed.className = i <= eaten && loading ? "eaten" : ""
+        seed.style.opacity = i <= eaten ? "" : shown.toFixed(2)
+      })
+      walker.current!.style.transform = `translate(calc(${((place + gap.value) * 100).toFixed(3)}% + ${(reach * REACH).toFixed(2)}px), ${(-hop * HEIGHT).toFixed(2)}px)`
+      bird.current!.style.setProperty("--dip", dip.toFixed(3))
       done.current!.style.transform = `scaleX(${bar.value.toFixed(5)})`
       bird.current!.style.setProperty("--beak", beak.toFixed(3))
       bird.current!.style.setProperty("--lean", lean.toFixed(3))
@@ -62,10 +92,19 @@ export function Parrot({ tab }: { tab: Tab }) {
   return (
     <div className="line">
       <div className="done" ref={done} style={{ opacity: progress === null ? 0 : 1 }} />
+      <div className="food" ref={food} aria-hidden="true">{SEEDS.map(s => <i key={s} style={{ left: `${s * 100}%` }} />)}</div>
       <div className="perch" ref={walker}>
         <svg ref={bird} className={thinking ? "bird thinking" : progress !== null ? "bird walking" : "bird"} viewBox="0 0 48 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="plumage" gradientUnits="userSpaceOnUse" x1="33" y1="4" x2="6" y2="45">
+              <stop stopColor="#46b95c" /><stop offset=".26" stopColor="#22c3ae" /><stop offset=".44" stopColor="#0d8a8f" /><stop offset=".64" stopColor="#2f5fe3" /><stop offset=".92" stopColor="#15225e" />
+            </linearGradient>
+            <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="23" y1="20" x2="12" y2="35">
+              <stop stopColor="#5ad08a" /><stop offset=".45" stopColor="#1fb9c4" /><stop offset="1" stopColor="#2449c9" />
+            </linearGradient>
+          </defs>
           <g className="legs"><path d="M21 38v9M26 38v9" /></g>
-          <g className="torso">
+          <g className="trunk"><g className="torso">
             <path d="M31 22c2 11-3 18-11 18-4 0-7-1-9-3L3 46l3-13c1-9 6-16 13-18z" />
             <path className="wing" d="M12 34c1-8 5-13 12-14 1 8-3 14-12 14z" />
           </g>
@@ -75,7 +114,7 @@ export function Parrot({ tab }: { tab: Tab }) {
             <path className="jaw" d="M33 17c1 3 0 5-2 6-1-2-1-4 0-6z" />
             <path className="beak" d="M32 8c6 0 9 4 7 11-2-3-4-4-7-4z" />
             <circle className="eye" cx="28" cy="11.5" r="1.7" />
-          </g>
+          </g></g>
         </svg>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { createStore } from "../lib/store"
-import { Transcript, type HearingEvent } from "../lib/dictation"
+import { Transcript, type Ending, type HearingEvent } from "../lib/dictation"
 import type { FromEars, ToEars } from "./ears.worker"
 import { level } from "./level"
 import workletUrl from "./mic.worklet.js?url&no-inline"
@@ -123,20 +123,19 @@ export function listen(mic: Microphone, vocabulary: string, onChange: (t: Transc
   }
 }
 
-/** Resolves with one spoken answer: it ends when the speaker sounds finished, or after a clear silence. */
-export function listenOnce(mic: Microphone, vocabulary: string, signal: AbortSignal, onWords: (text: string) => void): Promise<string> {
-  /** Silence after the last word: short if the recogniser heard a finished sentence, longer if the thought seems open. */
-  const FINISHED = 350, OPEN = 1500
+/** Resolves with one spoken answer. `ending` decides when the speaker has finished. */
+export function listenOnce(mic: Microphone, vocabulary: string, ending: Ending, signal: AbortSignal, onWords: (text: string) => void): Promise<string> {
   return new Promise(resolve => {
-    let timer = 0
-    const wait = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(() => ear.stop(), ms) }
+    let timer = 0, heard = ""
     const end = (text: string) => { clearTimeout(timer); signal.removeEventListener("abort", abort); resolve(text) }
     const abort = () => { ear.drop(); end("") }
-    let heard = ""
     const ear = listen(mic, vocabulary, (t, events, last) => {
       if (last) return end(ears.get().status === "failed" ? "" : t.text)
-      if (t.text !== heard) { heard = t.text; onWords(heard); wait(OPEN) }
-      if (heard && events.some(e => e.type === "eou" && e.p > 0.5)) wait(FINISHED)
+      if (t.text !== heard) onWords(heard = t.text)
+      const wait = ending.next(t.text, events)
+      if (wait === null) return
+      clearTimeout(timer)
+      timer = window.setTimeout(() => ear.stop(), wait)
     })
     if (signal.aborted) abort()
     else signal.addEventListener("abort", abort)

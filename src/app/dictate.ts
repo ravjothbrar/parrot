@@ -5,6 +5,8 @@ import { createStore } from "../lib/store"
 import { addCards, addPassage, deck, lastWords } from "./deck"
 
 export type Dictation = {
+  /** The document being talked into. */
+  doc: string
   status: "off" | "starting" | "on" | "finishing"
   /** Words already handed to the card writer, words that are settled, and words still being recognised. */
   sent: string
@@ -12,38 +14,39 @@ export type Dictation = {
   draft: string
   error: string | null
 }
-const OFF: Dictation = { status: "off", sent: "", settled: "", draft: "", error: null }
+const OFF: Dictation = { doc: "", status: "off", sent: "", settled: "", draft: "", error: null }
 export const dictation = createStore<Dictation>(OFF)
 
 let mic: Microphone | null = null
 let ear: ReturnType<typeof listen> | null = null
 let attempt = 0
-/** The deck's own technical terms, newest first, which the recogniser should expect to hear again. */
-export function vocabulary(): string {
-  const all = deck.get().cards.toReversed().flatMap(c => (c.type === "cloze" ? terms(c.text) : c.type === "single" ? [c.back] : c.lines))
+/** Technical terms from the cards, this document's first and then the newest, which the recogniser should expect to hear again. */
+export function vocabulary(doc: string): string {
+  const cards = deck.get().cards.toReversed()
+  const all = [...cards.filter(c => c.doc === doc), ...cards.filter(c => c.doc !== doc)].flatMap(c => (c.type === "cloze" ? terms(c.text) : c.type === "single" ? [c.back] : c.lines))
   return [...new Set(all)].filter(t => t.split(" ").length <= 3).slice(0, 60).join(", ")
 }
 
-export async function startDictation() {
+export async function startDictation(doc: string) {
   const now = dictation.get().status
   if (now === "on" || now === "starting") return
   const mine = ++attempt
-  dictation.set({ ...OFF, status: "starting" })
+  dictation.set({ ...OFF, doc, status: "starting" })
   let opened: Microphone | null
   try { opened = await openMicrophone({ aloud: false }, () => mine === attempt) }
   catch (e) {
-    if (mine === attempt) dictation.set({ ...OFF, error: (e as Error).message })
+    if (mine === attempt) dictation.set({ ...OFF, doc, error: (e as Error).message })
     return
   }
   if (!opened) return
   mic = opened
   const passages = new Passages()
   let sent = "", before = ""
-  dictation.set({ ...OFF, status: "on" })
-  ear = listen(opened, vocabulary(), (t, _events, last) => {
+  dictation.set({ ...OFF, doc, status: "on" })
+  ear = listen(opened, vocabulary(doc), (t, _events, last) => {
     const passage = passages.next(t.final, last)
     if (passage) {
-      addPassage({ text: passage, before })
+      addPassage({ doc, text: passage, before })
       before = lastWords(passage)
       sent = [sent, passage].filter(Boolean).join(" ")
     }
@@ -65,12 +68,16 @@ export function stopDictation() {
   ear = mic = null
 }
 
-export const toggleDictation = () => (dictation.get().status === "off" ? void startDictation() : stopDictation())
+export function toggleDictation(doc: string) {
+  const { status } = dictation.get()
+  if (status === "off" || (status === "finishing" && dictation.get().doc !== doc)) void startDictation(doc)
+  else stopDictation()
+}
 export const clearDictation = () => dictation.set(OFF)
 
 /** Typed or pasted text: whatever is written as a card is one, and the rest goes through the same writer as speech. */
-export function submitText(text: string) {
+export function submitText(doc: string, text: string) {
   const { cards, notes } = parseNotes(text)
-  if (cards.length) addCards(cards)
-  if (notes.length) addPassage({ text: notes.join("\n"), before: "" })
+  if (cards.length) addCards(doc, cards)
+  if (notes.length) addPassage({ doc, text: notes.join("\n"), before: "" })
 }

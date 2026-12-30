@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { Passages, split, Transcript, type Word } from "../src/lib/dictation"
+import { Ending, Passages, split, Transcript, type Word } from "../src/lib/dictation"
 
 const w = (s: string): Word[] => s.split(" ").map(text => ({ text, start: 0, end: 0 }))
 
@@ -27,4 +27,20 @@ it("splits long notes at sentences, and anywhere if it must, without losing a wo
   expect(pieces.join(" ")).toBe(`Hi there. ${long}. Bye.`)
   expect(Math.max(...pieces.map(p => p.split(" ").length))).toBeLessThanOrEqual(10)
   expect(split("  ")).toEqual([])
+})
+
+it("ends an answer once the words stop, not once the punctuation does", () => {
+  const e = new Ending(), pause = (p: number) => [{ type: "eou" as const, at: 1, p }]
+  expect(e.next("", pause(0.9))).toBeNull()
+  expect(e.next("In the stroma.", [])).toBe(1500)
+  expect(e.next("In the Stroma...", pause(0.2))).toBeNull()
+  expect(e.next("In the Stroma, I think", [])).toBe(1500)
+  expect(e.next("In the Stroma, I think.", pause(0.8))).toBe(350)
+})
+
+it("needs only a short pause after a complete answer", () => {
+  const e = new Ending(text => /stroma/i.test(text)), pause = [{ type: "eou" as const, at: 1, p: 0.2 }]
+  expect(e.next("In the", pause)).toBe(1500)
+  expect(e.next("In the stroma", [])).toBe(1500)
+  expect(e.next("In the stroma...", pause)).toBe(350)
 })

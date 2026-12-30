@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { addCards, deck, rate, SAMPLE } from "../app/deck"
+import { addSample, deck, rate } from "../app/deck"
 import { useKeys } from "../app/keys"
 import { parts, type Item } from "../lib/cards"
 import { GRADE_NAMES, GRADES, nextDue, preview, queue, Rating, span, type Grade } from "../lib/schedule"
@@ -21,7 +21,7 @@ export function Practise() {
   const item = left.find(i => visit(i) === held.current) ?? left[0]
   held.current = item ? visit(item) : ""
 
-  if (!cards.length) return <p className="quiet lead">Nothing to practise yet. <a href="#cards">Make some cards</a> or <button onClick={() => addCards(SAMPLE)}>add a sample deck</button>.</p>
+  if (!cards.length) return <p className="quiet lead">Nothing to practise yet. <a href="#cards">Make some cards</a> or <button onClick={addSample}>add a sample deck</button>.</p>
   if (!item) {
     const next = nextDue(cards, reviews)
     return <><p className="question">Done for now.</p><p className="quiet">{next && `Next card in ${span(next - Date.now())}. `}<a href="#tutor">Talk it through with the tutor</a></p></>

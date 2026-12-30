@@ -14,7 +14,9 @@ Dictation, practice, and a simpler tutor all work before Gemma is downloaded, or
 
 ## Using it
 
-**Cards.** Press space and talk. Finished passages go to Gemma while you carry on, and suggestions appear below: keep, edit or drop each one. Asides such as "I must email my teacher" are set apart under *Left out*. You can also type cards or paste notes.
+**Cards.** Folders hold documents, and documents hold cards. Press space and talk: finished passages go to Gemma while you carry on, and suggestions appear in the document to keep, edit or drop. Asides such as "I must email my teacher" are set apart under *Left out*. You can also type cards or paste notes.
+
+The bar at the bottom of a document turns what you are typing into a flashcard, a list or a cloze. For a cloze it blanks the words you have selected, or the word at the cursor. Typing the marks yourself does the same, and Tab goes from a question to its answer.
 
 Cards are plain text, wherever you type, edit or copy them:
 
@@ -36,7 +38,7 @@ In a sentence with blanks, click any word to blank it or show it. Neighbouring b
 
 **Tutor.** It asks aloud, you answer aloud in your own words. Ask for a hint or a reason and it stays on the card. Your answers update the same schedule. Space interrupts, Esc ends.
 
-Everything is kept in this browser's local storage. Clearing site data deletes the deck, so use *Copy as text* to keep a copy elsewhere.
+Everything is kept in this browser's local storage. Clearing site data deletes the deck, so use *Copy as text* in a document to keep a copy elsewhere.
 
 ## Running it
 
@@ -67,6 +69,7 @@ To serve Gemma's weights from your own host, set `VITE_MODEL_URL` when building.
 
 - **Streaming everywhere.** Words appear as you say them, cards as they are written, and the tutor starts speaking its first sentence while Gemma is still writing the second.
 - **The two small models load ahead of time**, in the background, once the page has settled.
+- **The tutor knows when you have finished.** A short pause is enough once you have said the whole answer or sound finished, and a longer one if not.
 - **Obvious answers skip the model.** If every key word is there, the tutor confirms at once. Only answers that need judgement go to Gemma.
 - **Instructions are read once.** Each task's prompt is processed when the model loads, and every request continues a copy of that conversation.
 - **The next question is synthesised early**, while you are answering this one.

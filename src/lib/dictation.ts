@@ -25,6 +25,27 @@ export class Transcript {
   get text() { return [this.final, this.draft].filter(Boolean).join(" ") }
 }
 
+/**
+ * Decides when a spoken answer is over. Each call returns how long to wait for more, in milliseconds, or null to leave
+ * the wait already running alone.
+ */
+export class Ending {
+  private words = ""
+  /** `complete` says whether the words so far already are the whole answer. */
+  constructor(private readonly complete: (text: string) => boolean = () => false) {}
+
+  next(text: string, events: HearingEvent[]): number | null {
+    // The recogniser goes on polishing capitals and full stops after the speaker has stopped. Only new words count.
+    const words = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    const more = words !== this.words
+    this.words = words
+    if (!words) return null
+    const pause = events.findLast(e => e.type === "eou")
+    if (pause && (pause.p > 0.5 || this.complete(text))) return 350
+    return more ? 1500 : null
+  }
+}
+
 const count = (s: string) => (s.match(/\S+/g) ?? []).length
 
 /**

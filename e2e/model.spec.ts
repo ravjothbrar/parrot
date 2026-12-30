@@ -2,13 +2,13 @@ import { expect, test, type Page } from "@playwright/test"
 
 // Gemma itself needs a real GPU, so its worker is replaced by one that speaks the same protocol with prepared answers.
 // Everything on the page's side is real: downloading, streaming, reading cards out of the text, and the tutor's judgement.
-const WORKER = (cards: string) => `
+const WORKER = (cards: string, steps: number[]) => `
 const cards = ${JSON.stringify(cards)}
 const cancelled = new Set(), wait = ms => new Promise(r => setTimeout(r, ms))
 onmessage = async ({ data: m }) => {
   if (m.type === "probe") postMessage({ type: "probed", cached: false })
   if (m.type === "load") {
-    for (const loaded of [6e8, 12e8]) { postMessage({ type: "progress", loaded, total: 24e8, cached: false }); await wait(300) }
+    for (const loaded of ${JSON.stringify(steps)}) { postMessage({ type: "progress", loaded, total: 24e8, cached: false }); await wait(300) }
     postMessage({ type: "warming" })
     postMessage({ type: "ready" })
   }
@@ -33,15 +33,20 @@ CLOZE: The {{Calvin cycle}} happens in the {{stroma}}.
 
 SKIP: Email the teacher`
 
-async function withModel(page: Page, cards = CARDS) {
+async function withModel(page: Page, cards = CARDS, steps = [6e8, 12e8]) {
   await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "gpu", { get: () => ({ requestAdapter: async () => ({}) }) }))
-  await page.route(/gemma\.worker/, r => r.fulfill({ contentType: "text/javascript", body: WORKER(cards) }))
+  await page.route(/gemma\.worker/, r => r.fulfill({ contentType: "text/javascript", body: WORKER(cards, steps) }))
+}
+const newDoc = async (page: Page) => {
+  await page.getByRole("button", { name: "New folder" }).click()
+  await page.getByRole("button", { name: "New document" }).click()
 }
 const model = (page: Page) => page.getByRole("complementary", { name: "Language model" })
 
 test("downloads only when asked, then writes the notes that were waiting", async ({ page }) => {
   await withModel(page)
   await page.goto("/")
+  await newDoc(page)
   await page.getByLabel("Type a card or notes").fill("Chlorophyll absorbs light, and I must email the teacher.")
   await page.getByLabel("Type a card or notes").press("Enter")
   await expect(model(page)).toContainText("Download once, 2.4 GB")
@@ -56,13 +61,14 @@ test("downloads only when asked, then writes the notes that were waiting", async
   await expect(suggested).toContainText("Calvin cycle")
   await expect(page.getByRole("region", { name: "Left out" })).toContainText("Email the teacher")
   await page.getByRole("button", { name: "Keep all 3" }).click()
-  await expect(page.getByRole("region", { name: "Deck" }).locator(".rows > li")).toHaveCount(3)
+  await expect(page.getByRole("list", { name: "Cards" }).locator("> li")).toHaveCount(3)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("parrot.deck.v1")!).passages)).toEqual([])
 })
 
 test("hands words back when the model's answer can't be read", async ({ page }) => {
   await withModel(page, "I cannot help with that")
   await page.goto("/")
+  await newDoc(page)
   await model(page).getByRole("button").click()
   await expect(model(page)).toContainText("Running on this device")
   await page.getByLabel("Type a card or notes").fill("Ribosomes build proteins.")
@@ -107,4 +113,26 @@ test("the parrot walks smoothly along the download, however unevenly it arrives"
     const seconds = Math.max(at[i]![0]! - at[i - 1]![0]!, 17) / 1000
     expect(Math.abs(at[i]![1]! - at[i - 1]![1]!) / seconds).toBeLessThan(2.5)
   }
+})
+
+test("the parrot eats the seeds ahead of the download", async ({ page }) => {
+  await withModel(page, CARDS, Array.from({ length: 15 }, (_, i) => 4e8 + i * 6e7))
+  await page.goto("/")
+  await expect(page.locator(".food .eaten")).toHaveCount(0)
+  await page.evaluate(() => {
+    const seen = ((window as any).seen = { hopped: false, pecked: false, eaten: 0 }), bird = document.querySelector<HTMLElement>(".bird")!
+    const look = () => {
+      if (/, -\d/.test(document.querySelector<HTMLElement>(".perch")!.style.transform)) seen.hopped = true
+      if (Number(bird.style.getPropertyValue("--dip")) > 0.9) seen.pecked = true
+      seen.eaten = Math.max(seen.eaten, document.querySelectorAll(".food .eaten").length)
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await model(page).getByRole("button").click()
+  await expect(model(page)).toContainText("Running on this device", { timeout: 10_000 })
+  expect(await page.evaluate(() => (window as any).seen)).toMatchObject({ hopped: true, pecked: true })
+  expect(await page.evaluate(() => (window as any).seen.eaten)).toBeGreaterThan(2)
+  // The food is cleared away with the bar.
+  await expect(page.locator(".food .eaten")).toHaveCount(0)
 })

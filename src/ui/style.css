@@ -40,11 +40,19 @@ button:disabled { opacity: 0.5; cursor: default; }
   column-gap: 56px; justify-content: center; min-height: 100dvh; padding: 72px 24px 160px;
 }
 header { grid-area: head; margin-bottom: 56px; }
-h1 { font-size: inherit; font-weight: inherit; }
+h1 { width: fit-content; font-size: 17px; font-weight: 620; }
+/* The bird's colours, wrapping round so that they can flow without a seam. The name is small, so its greens are deeper. */
+h1, nav a:hover { background: linear-gradient(100deg, #46b95c, #22c3ae, #0d8a8f, #2f5fe3, #15225e, #2f5fe3, #0d8a8f, #22c3ae, #46b95c) 0 0 / 200% 100% text; }
+h1 { background-image: linear-gradient(100deg, #178040, #0b7f78, #0d7a80, #2f5fe3, #15225e, #2f5fe3, #0d7a80, #0b7f78, #178040); color: transparent; animation: shimmer 7s linear infinite, glow 3.500s ease-in-out infinite; filter: drop-shadow(0 0 5px rgb(34 195 174 / 0.45)); }
 .sidebar { grid-area: sidebar; position: sticky; top: 40px; align-self: start; }
 nav { display: grid; justify-items: start; gap: 6px; }
-nav a { font-size: 32px; line-height: 42px; letter-spacing: -0.03em; color: var(--soft); text-decoration: none; transition: color 0.2s; }
-nav a:hover, nav a[aria-current] { color: var(--ink); }
+nav a { font-size: 32px; line-height: 42px; letter-spacing: -0.03em; color: var(--soft); text-decoration: none; transition: color 0.2s, filter 0.3s; }
+nav a[aria-current], nav a:focus-visible { color: var(--ink); }
+/* A tap leaves a phone thinking the link is hovered, so there it keeps its plain colour. */
+@media (hover: none) { nav a:hover { background: none; } }
+@media (hover: hover) {
+  nav a:hover { color: transparent; animation: shimmer 3.500s linear infinite; filter: drop-shadow(0 0 10px rgb(34 195 174 / 0.45)); }
+}
 main { grid-area: main; min-width: 0; animation: enter 0.4s var(--ease); }
 .model { margin-top: 40px; display: grid; justify-items: start; gap: 2px; font-size: 13px; line-height: 19px; }
 .model small, .model button { font-size: inherit; color: var(--soft); text-align: left; }
@@ -56,12 +64,20 @@ main { grid-area: main; min-width: 0; animation: enter 0.4s var(--ease); }
 /* As wide as the line, so that moving it by a share of its own width walks the bird along the line. It starts out to the
    left, with the bird at its right end, because only what sticks out on the right makes a page scroll sideways. */
 .perch { position: absolute; bottom: 0; right: 100%; width: 100%; pointer-events: none; will-change: transform; }
-.bird { display: block; width: 38px; height: 38px; margin: 0 -19px -1px auto; overflow: visible; fill: var(--ink); transform-origin: 50% 100%; }
+.food { position: absolute; inset: 0; }
+.food i { position: absolute; bottom: 0; width: 5px; height: 7px; margin-left: -2.500px; border-radius: 55% 55% 50% 50% / 75% 75% 40% 40%; background: linear-gradient(120deg, #f3c34b, #cf8a1c); opacity: 0; }
+.food i:nth-child(3n) { rotate: 24deg; }
+.food i:nth-child(3n + 1) { rotate: -18deg; }
+.food .eaten { animation: eaten 0.35s var(--ease) both; }
+.bird { display: block; width: 38px; height: 38px; margin: 0 -19px -1px auto; overflow: visible; fill: url(#plumage); transform-origin: 50% 100%; }
 .bird path { stroke: none; }
 .bird .legs path { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
 .bird .wing, .bird .beak { stroke: var(--paper); stroke-width: 1.2; }
+.bird .wing { fill: url(#wing); }
+.bird .beak, .bird .jaw { fill: var(--ink); }
 .bird .eye { fill: var(--paper); transform-origin: 28px 11.500px; animation: blink 5.300s infinite; }
-.bird .head { transform-origin: 25px 24px; transform: rotate(calc(var(--lean, 0) * 13deg)) translateY(calc(var(--beak, 0) * -1.500px)); }
+.bird .trunk { transform-origin: 23px 38px; transform: rotate(calc(var(--dip, 0) * 45deg)); }
+.bird .head { transform-origin: 25px 24px; transform: rotate(calc(var(--lean, 0) * 13deg + var(--dip, 0) * 75deg)) translateY(calc(var(--beak, 0) * -1.500px)); }
 .bird .jaw { transform-origin: 32px 17px; transform: rotate(calc(var(--beak, 0) * 48deg)); }
 .bird .crest { transform-origin: 19px 9px; transform: rotate(calc((var(--lean, 0) + var(--beak, 0)) * 26deg)); }
 .thinking { animation: bob 0.9s ease-in-out infinite; }
@@ -77,17 +93,49 @@ ul:focus, div:focus { outline: none; }
 .error { color: var(--alert); margin-top: 16px; }
 small { font-size: 13px; line-height: 19px; }
 
+.crumbs { display: flex; gap: 14px; align-items: baseline; margin-bottom: 10px; color: var(--soft); }
+.crumbs a { color: inherit; text-decoration: underline var(--hair); text-underline-offset: 4px; white-space: nowrap; }
+.crumbs button { white-space: nowrap; }
+.crumbs a:hover, .crumbs select:hover { color: var(--ink); }
+.crumbs select { flex: 0 1 auto; min-width: 0; margin-right: auto; field-sizing: content; text-overflow: ellipsis; font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.title { display: block; width: 100%; margin-bottom: 20px; font-size: 30px; line-height: 40px; letter-spacing: -0.025em; outline: none; }
+input::placeholder { color: var(--soft); opacity: 1; }
+
+/* The bar rests on the bottom of the window however long the document is. */
+.page:has(.bar) { padding-bottom: 24px; }
+.page:has(.bar) .notice { bottom: 92px; }
+.document { display: flex; flex-direction: column; min-height: 100%; }
+.bar {
+  position: sticky; bottom: 24px; z-index: 1; display: flex; align-items: center; gap: 4px; align-self: start; max-width: 100%; margin-top: auto;
+  padding: 5px; border-radius: 99px; background: var(--paper); box-shadow: 0 0 0 1px var(--hair), 0 6px 20px rgb(0 0 0 / 0.07);
+}
+.document > :nth-last-child(2) { margin-bottom: 56px; }
+.bar button:not(.primary) { padding: 8px 12px; border-radius: 99px; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.bar button:not(.primary):hover { background: var(--wash); }
+.bar kbd { margin-left: 7px; font: inherit; font-size: 13px; color: var(--soft); }
+.compose textarea, .editor textarea, .dictate { scroll-margin-bottom: 110px; }
+
+.folder > input { width: 100%; min-width: 0; outline: none; text-overflow: ellipsis; }
+.rows .folder { row-gap: 2px; }
+.folder > .branch { grid-column: 1 / -1; }
+.folder > .branch li { grid-template-columns: minmax(0, 1fr) auto; display: grid; align-items: baseline; gap: 24px; padding: 3px 0 3px 20px; margin: 0; }
+.folder > .branch li::before { top: 0; height: 14px; }
+.folder .branch a { justify-self: start; color: inherit; text-decoration: underline transparent; text-underline-offset: 4px; transition: text-decoration-color 0.15s; }
+.folder .branch a:hover { text-decoration-color: var(--hair); }
+
 .dictate { margin-top: 0; }
-.transcript { min-height: 72px; max-height: 45dvh; overflow-y: auto; font-size: 26px; line-height: 36px; letter-spacing: -0.02em; text-wrap: pretty; }
+.dictate:not(:empty) { margin-top: 36px; }
+.transcript { min-height: 36px; max-height: 45dvh; overflow-y: auto; font-size: 26px; line-height: 36px; letter-spacing: -0.02em; text-wrap: pretty; }
 .transcript .sent, .transcript .draft, .transcript.empty { color: var(--soft); }
 .transcript .sent { transition: color 0.8s; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 24px; }
 .live { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.400s ease-in-out infinite; }
 
-.compose { margin-top: 40px; }
+.compose { margin-top: 24px; }
+.document .compose { margin-top: 4px; }
 .compose textarea, .compose input, .editor textarea { display: block; width: 100%; resize: none; overflow: hidden; outline: none; }
 .compose textarea, .compose input { padding: 8px 0; border-bottom: 1px solid var(--hair); transition: border-color 0.2s; }
-.compose :is(textarea, input):focus { border-color: var(--ink); }
+.compose :is(textarea, input):focus { border-color: var(--ink); border-radius: 0; }
 .compose ::placeholder { color: var(--soft); opacity: 1; }
 .compose small { display: block; margin-top: 8px; visibility: hidden; }
 .compose:focus-within small { visibility: visible; }
@@ -103,8 +151,8 @@ small { font-size: 13px; line-height: 19px; }
 .side > .rest, .side > .actions { grid-area: 1 / 1; }
 .rest { pointer-events: none; }
 .actions { display: flex; gap: 14px; opacity: 0; }
-.rows li:is(:hover, :focus-within) .actions { opacity: 1; }
-.rows li:is(:hover, :focus-within) .rest { opacity: 0; }
+.rows li:is(:hover, :focus-within) > .side > .actions { opacity: 1; }
+.rows li:is(:hover, :focus-within) > .side > .rest { opacity: 0; }
 .rowless { padding-top: 11px; }
 .arriving { animation: enter 0.5s var(--ease); }
 
@@ -146,12 +194,18 @@ small { font-size: 13px; line-height: 19px; }
 .notice button { color: inherit; text-decoration-color: rgb(255 255 255 / 0.4); }
 
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes eaten { from { opacity: 1; } 35% { opacity: 1; transform: translateY(-5px) scale(0.8); } to { opacity: 0; transform: translateY(-9px) scale(0); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes glow { 50% { filter: drop-shadow(0 0 9px rgb(47 95 227 / 0.5)); } }
 @keyframes pulse { 50% { opacity: 0.4; } }
 @keyframes blink { 0%, 96%, 100% { transform: none; } 98% { transform: scaleY(0.1); } }
 @keyframes bob { 50% { transform: translateY(-3px) rotate(-4deg); } }
 @keyframes waddle { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
 
 @media (max-width: 760px) {
+  .bar { align-self: stretch; justify-content: space-between; }
+  .bar button:not(.primary) { padding: 8px 6px; }
+  .bar kbd { display: none; }
   .page { grid-template: "head" auto "nav" auto "main" auto "model" 1fr / minmax(0, 1fr); padding: 32px 20px 120px; }
   header { margin-bottom: 28px; }
   .sidebar { display: contents; }
@@ -166,9 +220,14 @@ small { font-size: 13px; line-height: 19px; }
   input, textarea { font-size: 16px; }
   .side button { padding: 8px 0; }
   .side { align-items: baseline; }
-  .rows li:is(:hover, :focus-within) .rest { opacity: 1; }
+  .rows li:is(:hover, :focus-within) > .side > .rest { opacity: 1; }
   .rows li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .rows .folder { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+  .folder > .branch li::before { height: 20px; }
   .side, .side:has(.rest) { justify-content: start; }
+}
+@media (forced-colors: active) {
+  h1, nav a:hover { background: none; color: CanvasText; filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition-duration: 0.01ms !important; }
