@@ -41,10 +41,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 header { grid-area: head; margin-bottom: 56px; }
 h1 { width: fit-content; font-size: 17px; font-weight: 620; }
-/* The bird's colours, wrapping round so that they can flow without a seam. The name is small, so its greens are deeper. */
-h1, nav a:hover, footer a:hover { background: linear-gradient(100deg, #46b95c, #22c3ae, #0d8a8f, #2f5fe3, #15225e, #2f5fe3, #0d8a8f, #22c3ae, #46b95c) 0 0 / 200% 100% text; }
-h1, footer a:hover { background-image: linear-gradient(100deg, #178040, #0b7f78, #0d7a80, #2f5fe3, #15225e, #2f5fe3, #0d7a80, #0b7f78, #178040); }
-h1 { color: transparent; animation: shimmer 7s linear infinite, glow 3.500s ease-in-out infinite; filter: drop-shadow(0 0 5px rgb(34 195 174 / 0.45)); }
+/* The bird's colours, wrapping round so that they can flow without a seam. Small text gets deeper greens. */
+nav a:hover, footer a:hover { background: linear-gradient(100deg, #46b95c, #22c3ae, #0d8a8f, #2f5fe3, #15225e, #2f5fe3, #0d8a8f, #22c3ae, #46b95c) 0 0 / 200% 100% text; }
+footer a:hover { background-image: linear-gradient(100deg, #178040, #0b7f78, #0d7a80, #2f5fe3, #15225e, #2f5fe3, #0d7a80, #0b7f78, #178040); }
 footer { grid-area: foot; margin-top: 96px; font-size: 13px; line-height: 19px; color: var(--soft); }
 footer a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 footer a:hover { color: transparent; text-decoration-color: #0d7a80; animation: shimmer 3.500s linear infinite; }
@@ -69,9 +68,7 @@ main { grid-area: main; min-width: 0; animation: enter 0.4s var(--ease); }
    left, with the bird at its right end, because only what sticks out on the right makes a page scroll sideways. */
 .perch { position: absolute; bottom: 0; right: 100%; width: 100%; pointer-events: none; will-change: transform; }
 .food { position: absolute; inset: 0; }
-.food i { position: absolute; bottom: 0; width: 5px; height: 7px; margin-left: -2.500px; border-radius: 55% 55% 50% 50% / 75% 75% 40% 40%; background: linear-gradient(120deg, #f3c34b, #cf8a1c); opacity: 0; }
-.food i:nth-child(3n) { rotate: 24deg; }
-.food i:nth-child(3n + 1) { rotate: -18deg; }
+.food i { position: absolute; bottom: 0; width: 5px; height: 7px; margin-left: -2.500px; border-radius: 55% 55% 50% 50% / 75% 75% 40% 40%; background: var(--ink); opacity: 0; }
 .food .eaten { animation: eaten 0.35s var(--ease) both; }
 .bird { display: block; width: 38px; height: 38px; margin: 0 -19px -1px auto; overflow: visible; fill: url(#plumage); transform-origin: 50% 100%; }
 .bird path { stroke: none; }
@@ -136,6 +133,9 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .live { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.400s ease-in-out infinite; }
 
 .compose { margin-top: 24px; }
+.own { display: flex; gap: 18px; align-items: baseline; }
+.own input { flex: 1; min-width: 0; }
+.own button { white-space: nowrap; }
 .document .compose { margin-top: 4px; }
 .compose textarea, .compose input, .editor textarea { display: block; width: 100%; resize: none; overflow: hidden; outline: none; }
 .compose textarea, .compose input { padding: 8px 0; border-bottom: 1px solid var(--hair); transition: border-color 0.2s; }
@@ -200,6 +200,16 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .review .controls { margin-top: 36px; }
 .grade { display: grid; justify-items: start; min-width: 72px; padding: 6px 0; color: var(--ink); text-decoration: none; }
 .grade:hover { text-decoration: underline; }
+/* The grade that was worked out from your words, waiting for a yes. */
+.grades.marked .grade:not(.suggested) { color: var(--soft); }
+.grade.suggested { padding: 6px 14px; margin: 0 -14px; border-radius: 12px; background: var(--ink); color: var(--paper); text-decoration: none; }
+.grade.suggested small { color: rgb(255 255 255 / 0.7); }
+.grades .grade.suggested { min-width: 100px; }
+.review .compose + .count, .review .compose + .error { margin-top: 32px; }
+.mark { min-height: 60px; margin-top: 28px; }
+.mark .reply { margin-top: 4px; font-size: inherit; line-height: inherit; }
+.review .mark + .controls { margin-top: 20px; }
+.review .controls + .compose { margin-top: 20px; }
 
 .talk { min-height: 104px; margin-top: 32px; }
 .said { color: var(--soft); }
@@ -214,7 +224,6 @@ input::placeholder { color: var(--soft); opacity: 1; }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
 @keyframes eaten { from { opacity: 1; } 35% { opacity: 1; transform: translateY(-5px) scale(0.8); } to { opacity: 0; transform: translateY(-9px) scale(0); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes glow { 50% { filter: drop-shadow(0 0 9px rgb(47 95 227 / 0.5)); } }
 @keyframes found { from { background: rgb(34 195 174 / 0.22); } }
 @keyframes pulse { 50% { opacity: 0.4; } }
 @keyframes blink { 0%, 96%, 100% { transform: none; } 98% { transform: scaleY(0.1); } }
@@ -249,7 +258,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
   .side, .side:has(.rest) { justify-content: start; }
 }
 @media (forced-colors: active) {
-  h1, nav a:hover, footer a:hover { background: none; color: CanvasText; filter: none; }
+  nav a:hover, footer a:hover { background: none; color: CanvasText; filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition-duration: 0.01ms !important; }

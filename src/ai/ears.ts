@@ -123,12 +123,13 @@ export function listen(mic: Microphone, vocabulary: string, onChange: (t: Transc
   }
 }
 
-/** Resolves with one spoken answer. `ending` decides when the speaker has finished; `onPause` hears of every short pause. */
-export function listenOnce(mic: Microphone, vocabulary: string, ending: Ending, signal: AbortSignal, onWords: (text: string) => void, onPause: (text: string) => void): Promise<string> {
+/** Resolves with one spoken answer. `ending` decides when the speaker has finished; `onPause` hears of every short pause. `enough` ends it by hand. */
+export function listenOnce(mic: Microphone, vocabulary: string, ending: Ending, signal: AbortSignal, onWords: (text: string) => void, onPause: (text: string) => void, enough?: AbortSignal): Promise<string> {
   return new Promise(resolve => {
     let timer = 0, pause = 0, heard = ""
-    const end = (text: string) => { clearTimeout(timer); clearTimeout(pause); signal.removeEventListener("abort", abort); resolve(text) }
+    const end = (text: string) => { clearTimeout(timer); clearTimeout(pause); signal.removeEventListener("abort", abort); enough?.removeEventListener("abort", stop); resolve(text) }
     const abort = () => { ear.drop(); end("") }
+    const stop = () => ear.stop()
     const ear = listen(mic, vocabulary, (t, events, last) => {
       if (last) return end(ears.get().status === "failed" ? "" : t.text)
       if (t.text !== heard) onWords(heard = t.text)
@@ -140,6 +141,6 @@ export function listenOnce(mic: Microphone, vocabulary: string, ending: Ending, 
       timer = window.setTimeout(() => ear.stop(), wait)
     })
     if (signal.aborted) abort()
-    else signal.addEventListener("abort", abort)
+    else { signal.addEventListener("abort", abort); enough?.addEventListener("abort", stop) }
   })
 }

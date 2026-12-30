@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { ears } from "../ai/ears"
 import { gemma } from "../ai/gemma"
 import { level } from "../ai/level"
+import { marking } from "../app/marking"
 import { writing } from "../app/writer"
 import { tutoring } from "../app/tutoring"
 import { Glide } from "../lib/glide"
-import { BITE, peck, PECK_SECONDS, SEEDS, seedShown } from "../lib/peck"
+import { BITE, peck, PECK_SECONDS, scatter, crumbShown } from "../lib/peck"
 import { useStore } from "../lib/store"
 import type { Tab } from "./App"
 
@@ -15,19 +16,21 @@ const PERCH: Record<Tab, number> = { cards: 0.93, practise: 0.8, tutor: 0.67 }
 
 /**
  * The parrot on the line under the title. It walks along as a model downloads, eating the
- * seeds ahead of it, leans in while you talk, bobs while the
+ * crumbs ahead of it, leans in while you talk, bobs while the
  * model thinks and moves its beak in time with the voice.
  */
 export function Parrot({ tab }: { tab: Tab }) {
-  const g = useStore(gemma), e = useStore(ears), w = useStore(writing), t = useStore(tutoring)
+  const g = useStore(gemma), e = useStore(ears), w = useStore(writing), t = useStore(tutoring), m = useStore(marking)
   const bird = useRef<SVGSVGElement>(null), walker = useRef<HTMLDivElement>(null), done = useRef<HTMLDivElement>(null), food = useRef<HTMLDivElement>(null)
+  const [crumbs] = useState(() => scatter())
   const progress = g.status === "loading" && !g.cached ? g.progress : e.status === "loading" ? e.progress : null
-  const thinking = w.busy || t.phase === "thinking" || g.status === "warming"
+  const thinking = w.busy || t.phase === "thinking" || m.phase === "checking" || g.status === "warming"
 
   const goal = useRef({ progress, perch: PERCH[tab] })
   goal.current = { progress, perch: PERCH[tab] }
 
   useLayoutEffect(() => {
+    const places = crumbs.map(c => c.at)
     const still = matchMedia("(prefers-reduced-motion: reduce)")
     // The bird stands at the end of the bar, or on its perch, plus whatever distance is left from the last change of place.
     const bar = new Glide(0, 1.5), gap = new Glide(0, 0.7)
@@ -42,7 +45,7 @@ export function Parrot({ tab }: { tab: Tab }) {
         loading = progress !== null
         if (loading) {
           bar.jump(progress!)
-          eaten = SEEDS.findLastIndex(s => s <= progress!)
+          eaten = places.findLastIndex(s => s <= progress!)
           width = done.current!.offsetWidth
         }
       }
@@ -57,8 +60,8 @@ export function Parrot({ tab }: { tab: Tab }) {
         beak += (level.spoken - beak) * 0.5
         lean += (level.heard - lean) * 0.2
       }
-      // Food. A hop starts early enough for the beak to come down on the next seed.
-      const ahead = SEEDS[eaten + 1]
+      // Food. A hop starts early enough for the beak to come down on the next crumb.
+      const ahead = places[eaten + 1]
       if (loading && !still.matches && pecking < 0 && ahead !== undefined && Math.abs(gap.value) < 0.01) {
         const away = (ahead - place) * width - bar.speed * width * BITE * PECK_SECONDS
         if (away <= REACH + BEAK) pecking = 0
@@ -67,16 +70,16 @@ export function Parrot({ tab }: { tab: Tab }) {
         const before = pecking
         pecking += dt / PECK_SECONDS
         // Whatever the beak covers goes in one bite.
-        if (before < BITE && pecking >= BITE) while (eaten + 1 < SEEDS.length && (SEEDS[eaten + 1]! - place) * width <= REACH + BEAK + 4) eaten++
+        if (before < BITE && pecking >= BITE) while (eaten + 1 < places.length && (places[eaten + 1]! - place) * width <= REACH + BEAK + 4) eaten++
         if (pecking >= 1) pecking = -1
       }
-      while (eaten + 1 < SEEDS.length && loading && SEEDS[eaten + 1]! <= bar.value) eaten++
+      while (eaten + 1 < places.length && loading && places[eaten + 1]! <= bar.value) eaten++
       const { hop, reach, dip } = peck(pecking)
-      SEEDS.forEach((s, i) => {
-        const seed = food.current!.children[i] as HTMLElement
-        const shown = loading ? seedShown(s, bar.value) : 0
-        seed.className = i <= eaten && loading ? "eaten" : ""
-        seed.style.opacity = i <= eaten ? "" : shown.toFixed(2)
+      places.forEach((s, i) => {
+        const crumb = food.current!.children[i] as HTMLElement
+        const shown = loading ? crumbShown(s, bar.value) : 0
+        crumb.className = i <= eaten && loading ? "eaten" : ""
+        crumb.style.opacity = i <= eaten ? "" : shown.toFixed(2)
       })
       walker.current!.style.transform = `translate(calc(${((place + gap.value) * 100).toFixed(3)}% + ${(reach * REACH).toFixed(2)}px), ${(-hop * HEIGHT).toFixed(2)}px)`
       bird.current!.style.setProperty("--dip", dip.toFixed(3))
@@ -87,12 +90,12 @@ export function Parrot({ tab }: { tab: Tab }) {
     }
     draw(last)
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [crumbs])
 
   return (
     <div className="line">
       <div className="done" ref={done} style={{ opacity: progress === null ? 0 : 1 }} />
-      <div className="food" ref={food} aria-hidden="true">{SEEDS.map(s => <i key={s} style={{ left: `${s * 100}%` }} />)}</div>
+      <div className="food" ref={food} aria-hidden="true">{crumbs.map(c => <i key={c.at} style={{ left: `${c.at * 100}%`, scale: c.size, rotate: `${c.tilt}deg` }} />)}</div>
       <div className="perch" ref={walker}>
         <svg ref={bird} className={thinking ? "bird thinking" : progress !== null ? "bird walking" : "bird"} viewBox="0 0 48 48" aria-hidden="true">
           <defs>

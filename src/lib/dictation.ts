@@ -31,8 +31,11 @@ export class Transcript {
  */
 export class Ending {
   private words = ""
-  /** `complete` says whether the words so far already are the whole answer. */
-  constructor(private readonly complete: (text: string) => boolean = () => false) {}
+  /**
+   * `complete` says whether the words so far already are the whole answer. With `patience`, a speaker who has to think
+   * gets that long, even after what sounds like an ending.
+   */
+  constructor(private readonly complete: (text: string) => boolean = () => false, private readonly patience?: number) {}
 
   next(text: string, events: HearingEvent[]): number | null {
     // The recogniser goes on polishing capitals and full stops after the speaker has stopped. Only new words count.
@@ -41,8 +44,8 @@ export class Ending {
     this.words = words
     if (!words) return null
     const pause = events.findLast(e => e.type === "eou")
-    if (pause && (pause.p > 0.5 || this.complete(text))) return 350
-    return more ? 1500 : null
+    if (pause && (this.complete(text) || (!this.patience && pause.p > 0.5))) return 350
+    return more ? this.patience ?? 1500 : null
   }
 }
 

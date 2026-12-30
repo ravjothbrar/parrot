@@ -31,3 +31,16 @@ test("the tutor takes typed answers and keeps going", async ({ page }) => {
   await page.getByLabel("Type your answer").press("Enter")
   await expect(page.getByText("1 of 1 right.")).toBeVisible({ timeout: 10_000 })
 })
+
+test("grades a spoken answer in Practise, once confirmed", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("parrot.deck.v1", JSON.stringify({
+    cards: [{ id: "a", type: "single", front: "Where does the Calvin cycle happen?", back: "In the stroma", created: 1 }],
+  })))
+  await page.goto("/#practise")
+  await page.keyboard.press("s")
+  await expect(page.getByText("You said:")).toContainText(/stroma|roma/i, { timeout: 35_000 })
+  await expect(page.locator(".suggested")).toBeVisible()
+  await page.keyboard.press("Space")
+  await expect(page.locator(".suggested")).toHaveCount(0)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("parrot.deck.v1")!).reviews.a.reps)).toBe(1)
+})

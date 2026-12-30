@@ -29,7 +29,7 @@ export type TutorDeps = {
   rate(key: string, grade: Grade): void
 }
 
-const sameWords = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+export const sameWords = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
 
 const PRAISE = ["Yes.", "That's right.", "Exactly.", "Correct.", "Spot on."]
 /** After this many turns on one card, the answer is given and the tutor moves on. */

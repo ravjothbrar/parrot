@@ -1,10 +1,23 @@
-/** Seeds lie at even places along the line. Only those just ahead of the download are out. */
-export const SEEDS = Array.from({ length: 32 }, (_, i) => (i + 1) / 33)
+export type Crumb = { at: number; size: number; tilt: number }
+
+/** Crumbs dropped along the line by an untidy hand: little heaps of one to four, unevenly far apart. */
+export function scatter(random = Math.random): Crumb[] {
+  const between = (a: number, b: number) => a + (b - a) * random()
+  const crumbs: Crumb[] = []
+  for (let at = between(0.01, 0.05); at < 0.985; at += between(0.022, 0.075)) {
+    for (let n = Math.ceil(4 * random() ** 1.6); n > 0 && at < 0.985; n--, at += n ? between(0.006, 0.015) : 0) {
+      crumbs.push({ at, size: between(0.6, 1.2), tilt: between(-50, 50) })
+    }
+  }
+  return crumbs
+}
+
+/** Only the crumbs just ahead of the download are out. */
 const AHEAD = 0.15
 
-/** How visible a seed is: nothing once the bar has reached it, and fading in at the far end. */
-export function seedShown(seed: number, bar: number): number {
-  const ahead = seed - bar
+/** How visible a crumb is: nothing once the bar has reached it, and fading in at the far end. */
+export function crumbShown(at: number, bar: number): number {
+  const ahead = at - bar
   return ahead <= 0 ? 0 : Math.max(0, Math.min(1, (AHEAD - ahead) / 0.03))
 }
 

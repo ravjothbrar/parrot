@@ -41,7 +41,7 @@ In a sentence with blanks, click any word to blank it or show it. Neighbouring b
 - In a table the first column is the question and the others are its answers. A heading row such as `Front,Back` is ignored.
 - Anything else is kept as notes for Gemma to make into cards.
 
-**Practise.** Spaced repetition with [FSRS](https://github.com/open-spaced-repetition/ts-fsrs). Space reveals, one line at a time for lists, then 1 to 4 grades. Each blank has its own schedule. Practise everything, or choose one folder or document; the tutor follows the same choice.
+**Practise.** Spaced repetition with [FSRS](https://github.com/open-spaced-repetition/ts-fsrs). Space reveals, one line at a time for lists, then 1 to 4 grades. Or answer first: press S and say it, or type it. Gemma compares your words with the card, says what was missing and suggests a grade, and nothing counts until you confirm it with space or choose another. Without Gemma the suggestion goes by key words. Each blank has its own schedule. Practise everything, or choose one folder or document; the tutor follows the same choice.
 
 **Tutor.** It asks aloud, you answer aloud in your own words. Ask for a hint or a reason and it stays on the card. Your answers update the same schedule. Space interrupts, Esc ends.
 
@@ -77,7 +77,7 @@ To serve Gemma's weights from your own host, set `VITE_MODEL_URL` when building.
 - **Streaming everywhere.** Words appear as you say them, cards as they are written, and the tutor starts speaking its first sentence while Gemma is still writing the second.
 - **The two small models load ahead of time**, in the background, once the page has settled.
 - **The tutor knows when you have finished.** A short pause is enough once you have said the whole answer or sound finished, and a longer one if not.
-- **The tutor thinks while you pause.** Gemma starts on its reply at the first short pause, and starts over if you had more to say.
+- **Gemma thinks while you pause.** In the tutor and in Practise, it starts on its reply at the first short pause, and starts over if you had more to say.
 - **Obvious answers skip the model.** If every key word is there, the tutor confirms at once. Only answers that need judgement go to Gemma.
 - **Instructions are read once.** Each task's prompt is processed when the model loads, and every request continues a copy of that conversation.
 - **The next question is synthesised early**, while you are answering this one.

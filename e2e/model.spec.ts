@@ -136,3 +136,30 @@ test("the parrot eats the seeds ahead of the download", async ({ page }) => {
   // The food is cleared away with the bar.
   await expect(page.locator(".food .eaten")).toHaveCount(0)
 })
+
+test("compares a typed answer with the card, and grades it once confirmed", async ({ page }) => {
+  await page.addInitScript(() => localStorage.getItem("parrot.deck.v1") ?? localStorage.setItem("parrot.deck.v1", JSON.stringify({
+    cards: [{ id: "a", type: "single", front: "What gas do plants release?", back: "Oxygen", created: 1 }, { id: "b", type: "single", front: "And take in?", back: "Carbon dioxide", created: 2 }],
+  })))
+  await withModel(page)
+  await page.goto("/#practise")
+  await model(page).getByRole("button").click()
+  await expect(model(page)).toContainText("Running on this device")
+  const reps = () => page.evaluate(() => { const { reviews = {} } = JSON.parse(localStorage.getItem("parrot.deck.v1")!); return [reviews.a?.state, reviews.b?.state] })
+  await page.getByLabel("Your answer").fill("nitrogen")
+  await page.getByLabel("Your answer").press("Enter")
+  await expect(page.getByText("Not quite. Plants release oxygen.")).toBeVisible()
+  await expect(page.locator(".suggested")).toContainText("Again")
+  // Nothing is graded until it is confirmed.
+  expect((await reps())[0]).toBeUndefined()
+  await page.keyboard.press("Space")
+  await expect(page.getByText("And take in?")).toBeVisible()
+
+  // The suggestion can be overruled.
+  await page.getByLabel("Your answer").fill("carbon dioxide")
+  await page.getByLabel("Your answer").press("Enter")
+  await expect(page.locator(".suggested")).toContainText("Good")
+  await page.keyboard.press("4")
+  await expect(page.getByText("What gas do plants release?")).toBeVisible()
+  expect(await reps()).toEqual([1, 2])
+})
