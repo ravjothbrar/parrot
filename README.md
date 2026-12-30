@@ -53,7 +53,7 @@ npm run dev
 | `npm test` | Unit tests |
 | `npm run e2e` | Browser tests, on the built site (run `npm run build` first) |
 
-The browser tests play recordings into a fake microphone and check what the real speech model hears. They don't run Gemma, which needs a real GPU.
+The browser tests play recordings into a fake microphone and check what the real speech model hears. Gemma needs a real GPU, so there its worker is replaced by one that gives prepared answers.
 
 To try prompt changes on Gemma without a GPU, `scripts/try_prompts.py` runs the app's own prompts on the CPU.
 

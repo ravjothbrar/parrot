@@ -19,7 +19,7 @@ export default defineConfig({
   use: { baseURL: "http://localhost:4173" },
   webServer: { command: "npx vite preview --port 4173 --strictPort", url: "http://localhost:4173", reuseExistingServer: !process.env.CI },
   projects: [
-    { name: "app", testMatch: /app/, use: hearing("lecture") },
+    { name: "app", testMatch: /app|model/, use: hearing("lecture") },
     { name: "dictation", testMatch: /dictation/, use: hearing("lecture") },
     { name: "tutor", testMatch: /tutor/, use: hearing("stroma") },
   ],

@@ -9,8 +9,13 @@ const send = (m: FromGemma) => postMessage(m)
 // The library only caches in Chromium by default; the plain Cache API works in the other browsers too.
 const cache = getDefaultModelCache() ?? createCacheApiModelCache()
 let engine: Engine | undefined
-/** One conversation per task with its instructions already read. Each request continues a copy. */
-const ready = new Map<Task, Promise<Conversation>>()
+/**
+ * One conversation per task with its instructions already read, and the copy of it that the next request will continue.
+ * That copy is always taken before the previous one is used: once the newest copy has been closed, the runtime refuses
+ * to make another ("Dependency task is invalid", LiteRT-LM 0.21.0).
+ */
+type Prepared = { base: Conversation; next: Conversation }
+const ready = new Map<Task, Promise<Prepared>>()
 const cancelled = new Set<number>()
 let line = Promise.resolve()
 
@@ -28,35 +33,44 @@ async function load(runtime: string) {
   send({ type: "ready" })
 }
 
-function prepare(task: Task): Promise<Conversation> {
-  let c = ready.get(task)
-  if (!c) {
+function prepare(task: Task): Promise<Prepared> {
+  let prepared = ready.get(task)
+  if (!prepared) {
     const p = prompts[task]
-    c = engine!.createConversation({
+    prepared = engine!.createConversation({
       systemMessage: p.system,
       initialMessages: p.examples.flatMap(([user, model]) => [{ role: "user", content: user! }, { role: "assistant", content: model! }]),
       thinkingConfig: { enableThinking: false },
       sessionConfig: { maxOutputTokens: p.maxTokens, samplerParams: { temperature: p.temperature, k: 20, p: 0.9 } },
       prefillPrefaceOnInit: true,
-    })
-    ready.set(task, c)
+    }).then(async base => ({ base, next: await base.clone() }))
+    ready.set(task, prepared)
   }
-  return c
+  return prepared
 }
 
 async function run(id: number, task: Task, text: string) {
   if (cancelled.delete(id)) return send({ type: "done", id })
-  const conversation = await (await prepare(task)).clone()
   try {
-    for await (const chunk of conversation.sendMessageStream(text)) {
-      if (cancelled.has(id)) break
-      const content = typeof chunk.content === "string" ? chunk.content : (chunk.content ?? []).map(c => (c.type === "text" ? c.text : "")).join("")
-      if (content) send({ type: "text", id, text: content })
+    const prepared = await prepare(task)
+    const conversation = prepared.next
+    prepared.next = await prepared.base.clone()
+    try {
+      for await (const chunk of conversation.sendMessageStream(text)) {
+        if (cancelled.has(id)) break
+        const content = typeof chunk.content === "string" ? chunk.content : (chunk.content ?? []).map(c => (c.type === "text" ? c.text : "")).join("")
+        if (content) send({ type: "text", id, text: content })
+      }
+    } finally {
+      await conversation.close()
     }
     send({ type: "done", id })
+  } catch (e) {
+    // Start this task afresh next time, rather than from a conversation in an unknown state.
+    ready.delete(task)
+    throw e
   } finally {
     cancelled.delete(id)
-    await conversation.close()
   }
 }
 
