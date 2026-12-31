@@ -20,3 +20,12 @@ it("arrives without overshooting, at any frame rate", () => {
     expect(g.value).toBe(0.2)
   }
 })
+
+it("sets off gently, also when it is sent elsewhere on the way", () => {
+  const g = new Glide(0, 0.8), at = [0, 0]
+  for (let i = 0; i < 240; i++) at.push(g.step(i < 30 ? 1 : 0.2, 1 / 60))
+  const speeds = at.slice(1).map((x, i) => x - at[i]!), pushes = speeds.slice(1).map((v, i) => v - speeds[i]!)
+  // The push builds up over several frames. A plain spring would have all of it in the first.
+  expect(Math.max(...pushes.slice(1).map((p, i) => Math.abs(p - pushes[i]!)))).toBeLessThan(0.0025)
+  expect(g.value).toBeCloseTo(0.2, 3)
+})

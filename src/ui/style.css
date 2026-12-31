@@ -63,14 +63,14 @@ main { grid-area: main; min-width: 0; animation: enter 0.4s var(--ease); }
 
 /* The line, and who lives on it. */
 .line { position: relative; height: 1px; margin-top: 10px; background: var(--hair); }
-.done { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transition: opacity 0.6s; }
+.done { position: absolute; inset: 0; background: var(--ink); transform-origin: left; opacity: 0; transition: opacity 0.6s; }
 /* As wide as the line, so that moving it by a share of its own width walks the bird along the line. It starts out to the
    left, with the bird at its right end, because only what sticks out on the right makes a page scroll sideways. */
 .perch { position: absolute; bottom: 0; right: 100%; width: 100%; pointer-events: none; will-change: transform; }
 .food { position: absolute; inset: 0; }
 .food i { position: absolute; bottom: 0; width: 5px; height: 7px; margin-left: -2.500px; border-radius: 55% 55% 50% 50% / 75% 75% 40% 40%; background: var(--ink); opacity: 0; }
 .food .eaten { animation: eaten 0.35s var(--ease) both; }
-.bird { display: block; width: 38px; height: 38px; margin: 0 -19px -1px auto; overflow: visible; fill: url(#plumage); transform-origin: 50% 100%; }
+.bird { display: block; width: 38px; height: 38px; margin: 0 -19px -1px auto; overflow: visible; fill: url(#plumage); transform-origin: 50% 100%; transform: translateY(calc(var(--bob, 0) * -3px)) rotate(calc(var(--sway, 0) * 4deg - var(--bob, 0) * 4deg)); }
 .bird path { stroke: none; }
 .bird .legs path { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
 .bird .wing, .bird .beak { stroke: var(--paper); stroke-width: 1.2; }
@@ -81,8 +81,6 @@ main { grid-area: main; min-width: 0; animation: enter 0.4s var(--ease); }
 .bird .head { transform-origin: 25px 24px; transform: rotate(calc(var(--lean, 0) * 13deg + var(--dip, 0) * 75deg)) translateY(calc(var(--beak, 0) * -1.500px)); }
 .bird .jaw { transform-origin: 32px 17px; transform: rotate(calc(var(--beak, 0) * 48deg)); }
 .bird .crest { transform-origin: 19px 9px; transform: rotate(calc((var(--lean, 0) + var(--beak, 0)) * 26deg)); }
-.thinking { animation: bob 0.9s ease-in-out infinite; }
-.walking { animation: waddle 0.5s ease-in-out infinite; }
 
 section { margin-top: 48px; }
 h2 { display: flex; justify-content: space-between; font-size: inherit; font-weight: inherit; color: var(--soft); padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
@@ -234,8 +232,6 @@ input::placeholder { color: var(--soft); opacity: 1; }
 @keyframes found { from { background: rgb(34 195 174 / 0.22); } }
 @keyframes pulse { 50% { opacity: 0.4; } }
 @keyframes blink { 0%, 96%, 100% { transform: none; } 98% { transform: scaleY(0.1); } }
-@keyframes bob { 50% { transform: translateY(-3px) rotate(-4deg); } }
-@keyframes waddle { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
 
 @media (max-width: 760px) {
   .bar { align-self: stretch; justify-content: space-between; }

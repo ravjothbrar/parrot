@@ -12,6 +12,8 @@ import type { Tab } from "./App"
 
 /** In pixels: how far a hop carries the bird, how high, and how far in front of its feet the beak lands. */
 const REACH = 8, HEIGHT = 11, BEAK = 9
+/** In seconds. A load that is over sooner than this is not worth leaving the perch for. */
+const PATIENCE = 0.6
 const PERCH: Record<Tab, number> = { cards: 0.93, practise: 0.8, tutor: 0.67 }
 
 /**
@@ -26,42 +28,44 @@ export function Parrot({ tab }: { tab: Tab }) {
   const progress = g.status === "loading" && !g.cached ? g.progress : e.status === "loading" ? e.progress : null
   const thinking = w.busy || t.phase === "thinking" || m.phase === "checking" || g.status === "warming"
 
-  const goal = useRef({ progress, perch: PERCH[tab] })
-  goal.current = { progress, perch: PERCH[tab] }
+  const goal = useRef({ progress, thinking, perch: PERCH[tab] })
+  goal.current = { progress, thinking, perch: PERCH[tab] }
 
   useLayoutEffect(() => {
-    const places = crumbs.map(c => c.at)
+    const places = crumbs.map(c => c.at), look = places.map(() => "")
     const still = matchMedia("(prefers-reduced-motion: reduce)")
     // The bird stands at the end of the bar, or on its perch, plus whatever distance is left from the last change of place.
-    const bar = new Glide(0, 1.5), gap = new Glide(0, 0.7)
-    let frame = 0, last = performance.now(), beak = 0, lean = 0, loading = false, pecking = -1, eaten = -1, width = 0, place = goal.current.perch
+    const bar = new Glide(0, 1.5), gap = new Glide(0, 0.8)
+    // Every pose is eased in and out as well, so that none of them ever snaps on or off, or starts halfway.
+    const beak = new Glide(0, 0.1), lean = new Glide(0, 0.4), sway = new Glide(0, 0.5), bob = new Glide(0, 0.5)
+    let frame = 0, last = performance.now(), time = 0, waited = 0, loading = false, pecking = -1, eaten = -1, place = goal.current.perch
+    const pose = (name: string, value: number) => bird.current!.style.setProperty(name, value.toFixed(3))
     const draw = (now: number) => {
-      const { progress, perch } = goal.current
-      // After a stay in the background there is nothing to catch up on.
-      const dt = Math.min(0.1, Math.max(0, now - last) / 1000)
+      const { progress, thinking, perch } = goal.current
+      // When the browser was busy the bird carries on from where it was. Making up for the lost time would be a leap.
+      const dt = Math.min(0.034, Math.max(0, now - last) / 1000)
       last = now
-      const at = place + gap.value
-      if ((progress !== null) !== loading) {
-        loading = progress !== null
+      time += dt
+      const at = place + gap.value, speed = (loading ? bar.speed : 0) + gap.speed
+      waited = progress === null ? 0 : waited + dt
+      const load = progress !== null && (loading || waited > PATIENCE)
+      if (load !== loading) {
+        loading = load
         if (loading) {
           bar.jump(progress!)
           eaten = places.findLastIndex(s => s <= progress!)
-          width = done.current!.offsetWidth
         }
+        done.current!.style.opacity = loading ? "1" : "0"
       }
       if (loading) bar.step(progress!, dt)
       const next = loading ? bar.value : perch
-      // A step of the bar is walked along with. A change of place is walked to.
-      if (Math.abs(next - place) > 0.05) gap.value = at - next
+      // A step of the bar is walked along with. A change of place is walked to, at first with the speed it already had.
+      if (Math.abs(next - place) > 0.05) { gap.value = at - next; gap.speed = speed - (loading ? bar.speed : 0) }
       place = next
       if (still.matches) { if (loading) bar.jump(progress!); gap.jump(0); place = loading ? bar.value : perch }
-      else {
-        gap.step(0, dt)
-        beak += (level.spoken - beak) * 0.5
-        lean += (level.heard - lean) * 0.2
-      }
+      else gap.step(0, dt)
       // Food. A hop starts early enough for the beak to come down on the next crumb.
-      const ahead = places[eaten + 1]
+      const ahead = places[eaten + 1], width = done.current!.offsetWidth
       if (loading && !still.matches && pecking < 0 && ahead !== undefined && Math.abs(gap.value) < 0.01) {
         const away = (ahead - place) * width - bar.speed * width * BITE * PECK_SECONDS
         if (away <= REACH + BEAK) pecking = 0
@@ -76,16 +80,25 @@ export function Parrot({ tab }: { tab: Tab }) {
       while (eaten + 1 < places.length && loading && places[eaten + 1]! <= bar.value) eaten++
       const { hop, reach, dip } = peck(pecking)
       places.forEach((s, i) => {
+        const gone = loading && i <= eaten, shown = gone ? "eaten" : loading ? crumbShown(s, bar.value).toFixed(2) : "0"
+        if (shown === look[i]) return
+        look[i] = shown
         const crumb = food.current!.children[i] as HTMLElement
-        const shown = loading ? crumbShown(s, bar.value) : 0
-        crumb.className = i <= eaten && loading ? "eaten" : ""
-        crumb.style.opacity = i <= eaten ? "" : shown.toFixed(2)
+        crumb.className = gone ? "eaten" : ""
+        crumb.style.opacity = gone ? "" : shown
       })
       walker.current!.style.transform = `translate(calc(${((place + gap.value) * 100).toFixed(3)}% + ${(reach * REACH).toFixed(2)}px), ${(-hop * HEIGHT).toFixed(2)}px)`
-      bird.current!.style.setProperty("--dip", dip.toFixed(3))
       done.current!.style.transform = `scaleX(${bar.value.toFixed(5)})`
-      bird.current!.style.setProperty("--beak", beak.toFixed(3))
-      bird.current!.style.setProperty("--lean", lean.toFixed(3))
+      if (!still.matches) {
+        // It sways from foot to foot while it walks, wherever it is going, and stands still to eat.
+        const pace = Math.abs(gap.speed) * width / 150
+        sway.step(pecking >= 0 ? 0 : Math.min(1, pace + (loading ? 0.7 : 0)), dt)
+        pose("--sway", sway.value * Math.sin(time * 2 * Math.PI / 0.6))
+        pose("--bob", bob.step(thinking ? 1 : 0, dt) * (1 - Math.cos(time * 2 * Math.PI / 1.1)) / 2)
+        pose("--beak", beak.step(level.spoken, dt))
+        pose("--lean", lean.step(level.heard, dt))
+        pose("--dip", dip)
+      }
       frame = requestAnimationFrame(draw)
     }
     draw(last)
@@ -94,10 +107,10 @@ export function Parrot({ tab }: { tab: Tab }) {
 
   return (
     <div className="line">
-      <div className="done" ref={done} style={{ opacity: progress === null ? 0 : 1 }} />
+      <div className="done" ref={done} />
       <div className="food" ref={food} aria-hidden="true">{crumbs.map(c => <i key={c.at} style={{ left: `${c.at * 100}%`, scale: c.size, rotate: `${c.tilt}deg` }} />)}</div>
       <div className="perch" ref={walker}>
-        <svg ref={bird} className={thinking ? "bird thinking" : progress !== null ? "bird walking" : "bird"} viewBox="0 0 48 48" aria-hidden="true">
+        <svg ref={bird} className="bird" viewBox="0 0 48 48" aria-hidden="true">
           <defs>
             <linearGradient id="plumage" gradientUnits="userSpaceOnUse" x1="33" y1="4" x2="6" y2="45">
               <stop stopColor="#46b95c" /><stop offset=".26" stopColor="#22c3ae" /><stop offset=".44" stopColor="#0d8a8f" /><stop offset=".64" stopColor="#2f5fe3" /><stop offset=".92" stopColor="#15225e" />

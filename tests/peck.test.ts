@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { BITE, crumbShown, peck, scatter } from "../src/lib/peck"
+import { BITE, crumbShown, peck, PECK_SECONDS, scatter } from "../src/lib/peck"
 
 it("puts food only on the next 15% of the bar, and never leaves the bird without any", () => {
   for (let run = 0; run < 50; run++) {
@@ -25,4 +25,11 @@ it("hops first, then has its beak on the line at the bite, and ends upright", ()
   expect(peck(0.21).dip).toBe(0)
   expect(peck(BITE)).toMatchObject({ hop: 0, dip: 1 })
   for (let t = 0; t < 1; t += 0.01) for (const k of ["hop", "reach", "dip"] as const) expect(Math.abs(peck(t + 0.01)[k] - peck(t)[k])).toBeLessThan(0.12)
+})
+
+it("has no jolt anywhere in a peck", () => {
+  const frame = 1 / 60 / PECK_SECONDS
+  for (const k of ["hop", "reach", "dip"] as const) {
+    for (let t = -0.05; t < 1.05; t += frame) expect(Math.abs(peck(t + frame)[k] - 2 * peck(t)[k] + peck(t - frame)[k])).toBeLessThan(0.035)
+  }
 })

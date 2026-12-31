@@ -11,6 +11,7 @@ import { dueAt, span, type Reviews } from "../lib/schedule"
 import { useStore } from "../lib/store"
 import { CardEditor, CardView, fit, NOTATION, tabToAnswer } from "./CardView"
 import { drag, nudge } from "./drag"
+import { bring } from "./bring"
 import { NeedsGemma } from "./NeedsGemma"
 import { useKeepFocus } from "./focus"
 
@@ -137,7 +138,7 @@ function Transcript({ doc }: { doc: string }) {
     if (!box.current) return
     box.current.scrollTop = box.current.scrollHeight
     // Each new line is brought out from behind the bar, but only then, so that you can look elsewhere while you talk.
-    if (live && box.current.clientHeight > height.current) section.current!.scrollIntoView({ block: "nearest" })
+    if (live && box.current.clientHeight > height.current) bring(section.current!)
     height.current = box.current.clientHeight
   }, [d.settled, d.draft, live])
   useLayoutEffect(() => { if (live) section.current!.scrollIntoView({ block: "nearest" }) }, [live, !words])
