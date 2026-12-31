@@ -1,11 +1,12 @@
 import { useState } from "react"
 import { ears } from "../ai/ears"
-import { gemma, loadGemma, MODEL_GB } from "../ai/gemma"
+import { gemma } from "../ai/gemma"
 import { addSample, deck, scope, scoped } from "../app/deck"
 import { useKeys } from "../app/keys"
 import { answerByTyping, interruptTutor, skipCard, startTutor, stopTutor, tutoring } from "../app/tutoring"
 import { useStore } from "../lib/store"
 import { Face } from "./Practise"
+import { NeedsGemma } from "./NeedsGemma"
 import { Scope } from "./Scope"
 
 export function Tutor() {
@@ -23,14 +24,14 @@ export function Tutor() {
     return (
       <>
         <Scope />
+        <NeedsGemma place="tutor" />
         <p className="question">{!cards.length ? "No cards here yet." : t.phase === "done" ? (t.asked ? `${t.right} of ${t.asked} right.` : "That's every card.") : "Get quizzed out loud."}</p>
-        <p className="quiet">{t.phase === "done" ? t.asked ? "Your answers have updated when each card comes back." : "Nothing was graded." : g.status === "ready" ? "Answer in your own words. Ask for a hint, or why something is true." : "Without the language model, answers are only checked for key words."}</p>
+        <p className="quiet">{t.phase === "done" ? t.asked ? "Your answers have updated when each card comes back." : "Nothing was graded." : g.status === "ready" ? "Answer in your own words. Ask for a hint, or why something is true." : "It asks aloud, and you answer aloud."}</p>
         <div className="controls">
           <button className="primary" disabled={!cards.length} onClick={() => (t.starting ? stopTutor() : void startTutor())}>{t.starting ? "Cancel" : t.phase === "done" ? "Go again" : "Start"}</button>
           <span className={t.starting ? undefined : "keys"}>{t.starting ? (e.status === "loading" ? `Loading speech recognition, ${Math.round(e.progress * 100)}%` : "Waiting for the microphone") : "or press space"}</span>
         </div>
         {t.error && <p className="error" role="alert">{t.error}</p>}
-        {(g.status === "absent" || g.status === "failed") && <p className="quiet">{g.status === "failed" ? <>{g.reason} <button onClick={loadGemma}>Try again</button></> : <>For real conversation, <button onClick={loadGemma}>download it once, {MODEL_GB} GB</button>.</>}</p>}
       </>
     )
   }

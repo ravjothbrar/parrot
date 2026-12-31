@@ -10,7 +10,7 @@ Three models do the work, and all three run in your browser. No server, no accou
 | Writes cards, talks things through | [Gemma 4 E2B](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) | 2.4 GB, once | GPU, WebGPU |
 | Speaks | [Kanti Tiny](https://github.com/kantiai/kanti-tts) | 0.3 MB | CPU, WebAssembly |
 
-Dictation, practice, and a simpler tutor all work before Gemma is downloaded, or without it.
+Dictation, practice, and a simpler tutor all work before Gemma is downloaded, or without it. Where it would make a difference, a notice says so and offers the download.
 
 ## Using it
 
@@ -43,7 +43,7 @@ In a sentence with blanks, click any word to blank it or show it. Neighbouring b
 
 **Practise.** Spaced repetition with [FSRS](https://github.com/open-spaced-repetition/ts-fsrs). Space reveals, one line at a time for lists, then 1 to 4 grades. Or answer first: press S and say it, or type it. Gemma compares your words with the card, says what was missing and suggests a grade, and nothing counts until you confirm it with space or choose another. Without Gemma the suggestion goes by key words. Each blank has its own schedule. Practise everything, or choose one folder or document; the tutor follows the same choice.
 
-**Tutor.** It asks aloud, you answer aloud in your own words. Ask for a hint or a reason and it stays on the card. Your answers update the same schedule. Space interrupts, Esc ends.
+**Tutor.** It asks aloud, you answer aloud in your own words. Gemma judges what you meant, so an answer that was misheard ("he don ism") still counts. Ask for a hint or a reason and it stays on the card. Your answers update the same schedule. Space interrupts, Esc ends.
 
 Everything is kept in this browser's local storage. Clearing site data deletes the deck, so use *Back up* on the front page to save it as a file. Restoring a backup adds what is missing and replaces nothing.
 
@@ -93,9 +93,10 @@ src/app    State: the deck, dictation, the card writer, the tutoring session
 src/ui     React components and one stylesheet
 ```
 
-Two choices worth knowing before changing things:
+Three choices worth knowing before changing things:
 
 - Gemma labels each card with a word (`SINGLE`, `LIST`, `CLOZE`, `SKIP`), not with the `>>` notation. A small model mixes up `>>` and `>>>`. `src/lib/suggest.ts` converts the labels and repairs the usual slips.
+- Gemma reads letters and can't hear that "he don ism" is hedonism. It also loses count of long lists. `src/lib/sounds.ts` compares sounds, and Gemma gets a note: that the words sound like the answer, or which parts of a list were not heard. The notes are only hints, because "afferent" sounds like "efferent" too.
 - The weights are pinned to one commit and checksum, because the prompts are tuned to them.
 
 ## Limits

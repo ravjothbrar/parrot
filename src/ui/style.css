@@ -133,6 +133,13 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .live { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.400s ease-in-out infinite; }
 
 .compose { margin-top: 24px; }
+/* Offers the download where it would help. */
+.needs { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; margin-bottom: 36px; padding: 16px 18px; border: 1px solid var(--hair); border-radius: 14px; color: var(--soft); }
+.needs b { color: var(--ink); }
+.needs p { flex: 1 1 260px; }
+.needs div { display: flex; gap: 16px; align-items: center; }
+.needs .primary { padding: 7px 15px; }
+.document .needs { margin: 28px 0 0; }
 .own { display: flex; gap: 18px; align-items: baseline; }
 .own input { flex: 1; min-width: 0; }
 .own button { white-space: nowrap; }

@@ -163,3 +163,27 @@ test("compares a typed answer with the card, and grades it once confirmed", asyn
   await expect(page.getByText("What gas do plants release?")).toBeVisible()
   expect(await reps()).toEqual([1, 2])
 })
+
+test("says so wherever Gemma is missed, until it is there or waved away", async ({ page }) => {
+  await withModel(page)
+  await page.goto("/")
+  await expect(page.getByRole("note")).toHaveCount(0)
+  await page.getByRole("button", { name: "Start talking" }).click()
+  await expect(page.getByRole("note")).toContainText("Download Gemma to turn what you say into flashcards.")
+  await page.getByRole("link", { name: "Cards", exact: true }).click()
+  await page.locator(".folder").first().getByRole("button", { name: "New document" }).click()
+  await page.getByLabel("Type a card or notes").fill("One? >> 1")
+  await page.getByLabel("Type a card or notes").press("Enter")
+  // Cards written by hand need no model.
+  await expect(page.getByRole("note")).toHaveCount(0)
+
+  await page.getByRole("link", { name: "Practise" }).click()
+  await expect(page.getByRole("note")).toContainText("Download Gemma to have your answers graded.")
+  await page.getByRole("button", { name: "Not now" }).click()
+  await expect(page.getByRole("note")).toHaveCount(0)
+  await page.getByRole("link", { name: "Tutor", exact: true }).click()
+  await page.getByRole("note").getByRole("button", { name: "Download, 2.4 GB" }).click()
+  await expect(page.getByRole("note")).toContainText("Gemma is downloading")
+  await expect(model(page)).toContainText("Running on this device")
+  await expect(page.getByRole("note")).toHaveCount(0)
+})

@@ -1,3 +1,5 @@
+import { soundsLike } from "./sounds"
+
 /**
  * Checks a spoken answer without a language model. An answer that plainly matches is confirmed at once, which is what
  * makes the tutor feel immediate; anything less certain is left to the model, or to `roughGrade` when there is none.
@@ -46,13 +48,17 @@ export function roughGrade(expected: string, said: string): Verdict {
   if (gaveUp(said)) return "wrong"
   if (NOT.test(said) !== NOT.test(expected)) return "wrong"
   const share = covered(expected, said)
-  return share >= 0.75 ? "right" : share >= 0.3 ? "close" : "wrong"
+  return share >= 0.75 ? "right" : share >= 0.3 || soundsLike(expected, said) ? "close" : "wrong"
 }
 
 /** Splits the tutor's reply into its leading verdict and the words to say. Null until the first word is complete. */
 export function readReply(output: string, done: boolean): { verdict: Verdict; speech: string } | null {
   const m = output.trimStart().match(/^\W*(RIGHT|CLOSE|WRONG|ASK)\b[\s:.,!*-]*(.*)$/is)
-  if (m && (done || m[2] || output.length > 8)) return { verdict: m[1]!.toLowerCase() as Verdict, speech: done ? m[2]!.trim() : m[2]! }
+  if (m && (done || m[2] || output.length > 8)) {
+    // Now and then the verdict is said twice: "RIGHT RIGHT, hedonism."
+    const speech = m[2]!.replace(/^(?:RIGHT|CLOSE|WRONG|ASK)\b[\s:.,!*-]*(.?)/, (_, first: string) => first.toUpperCase())
+    return { verdict: m[1]!.toLowerCase() as Verdict, speech: done ? speech.trim() : speech }
+  }
   // No verdict at all: treat it as conversation so nothing is graded on a guess.
   return done || output.length > 12 ? { verdict: "ask", speech: output.trim() } : null
 }

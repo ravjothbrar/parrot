@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { asked, gaveUp, quickGrade, readReply, roughGrade, sentences } from "../src/lib/grade"
+import { tutorMessage } from "../src/ai/prompts"
+import { soundsLike, unheard } from "../src/lib/sounds"
 import { speakable, spokenQuestion } from "../src/lib/speakable"
 import { parseCard } from "../src/lib/cards"
 
@@ -43,6 +45,47 @@ describe("readReply", () => {
   })
   it("grades nothing when the model forgets its verdict", () => {
     expect(readReply("Good question. It means acknowledge.", true)?.verdict).toBe("ask")
+  })
+})
+
+describe("unheard", () => {
+  const phases = ["Prophase", "Metaphase", "Anaphase", "Telophase"]
+  it("finds the parts of a list that were left out", () => {
+    expect(unheard(phases, "prophase, metaphase and telophase")).toEqual(["Anaphase"])
+    expect(unheard(phases, "pro phase meta phase anna phase and tell a phase")).toEqual([])
+    expect(unheard(["Fecundity - it leads to more pleasure", "Purity", "DNA"], "purity and RNA")).toEqual(["Fecundity", "DNA"])
+    expect(unheard(phases, "")).toEqual(phases)
+  })
+  it("leaves parts that could be put in other words alone", () => {
+    expect(unheard(["We value real experiences", "We value being in contact with reality"], "reality matters")).toBeNull()
+  })
+  it("tells Gemma, counting what was said in earlier turns", () => {
+    const item = { key: "a", card: { ...parseCard("Phases? >>>\n- Prophase\n- Metaphase\n- Anaphase\n- Telophase")!, id: "a", created: 0 } }
+    expect(tutorMessage(item, [], "prophase metaphase telophase")).toMatch(/\(Note: not heard: Anaphase\.\)$/)
+    expect(tutorMessage(item, [{ said: "prophase metaphase telophase", reply: "Which one is missing?" }], "anaphase")).toMatch(/\(Note: every part was heard\.\)$/)
+    expect(tutorMessage(item, [], "no idea")).not.toContain("Note")
+  })
+})
+it("reads a verdict that was said twice once", () => {
+  expect(readReply("RIGHT RIGHT, hedonism.", true)).toEqual({ verdict: "right", speech: "Hedonism." })
+})
+
+describe("soundsLike", () => {
+  it.each([
+    ["Hedonism", "he don ism"], ["Nozick's experience machine", "no six experience machine"], ["Tyranny of the majority", "tierney of the majority"],
+    ["The stroma", "in the stroller"], ["egalitarian", "a gala terian"], ["Deontology", "de ontology"],
+    // These are for Gemma to tell apart, by what they mean.
+    ["Efferent neurons", "afferent neurons"],
+  ])("%j can be heard as %j", (answer, said) => expect(soundsLike(answer, said)).toBe(true))
+  it.each([
+    ["Metaphase", "photosynthesis"], ["Glucose, oxygen", "glucose"], ["Fallacy of composition", "I have no idea"], ["DNA", "RNA"], ["Hedonism", ""],
+    ["The means of calculating pleasures and pains of a single action", "The means of calculating pleasures of a single action"],
+  ])("%j is not heard as %j", (answer, said) => expect(soundsLike(answer, said)).toBe(false))
+  it("reaches Gemma as a note, and without Gemma counts as close", () => {
+    const item = { key: "a", card: { ...parseCard("Only pleasure is good? >> Hedonism")!, id: "a", created: 0 } }
+    expect(tutorMessage(item, [], "he don ism")).toMatch(/Student said: he don ism\n\(Note: this sounds like the correct answer\.\)$/)
+    expect(tutorMessage(item, [], "duty")).not.toContain("Note")
+    expect(roughGrade("Hedonism", "he don ism")).toBe("close")
   })
 })
 

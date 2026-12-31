@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ears } from "../ai/ears"
-import { gemma, loadGemma, MODEL_GB } from "../ai/gemma"
+import { gemma } from "../ai/gemma"
 import { changeDoc, clearSkipped, deck, discardPassages, dropPending, editCard, editPending, keep, removeCard, removeDoc, writeByHand, type Pending } from "../app/deck"
 import { clearDictation, dictation, submitText, toggleDictation } from "../app/dictate"
 import { useKeys } from "../app/keys"
@@ -11,6 +11,7 @@ import { dueAt, span, type Reviews } from "../lib/schedule"
 import { useStore } from "../lib/store"
 import { CardEditor, CardView, fit, NOTATION, tabToAnswer } from "./CardView"
 import { drag, nudge } from "./drag"
+import { NeedsGemma } from "./NeedsGemma"
 import { useKeepFocus } from "./focus"
 
 /** One document: its cards in order, a line to write the next one on, and the bar that helps to write it. */
@@ -59,6 +60,7 @@ export function Document({ id }: { id: string }) {
         </Rows>
       )}
       <Compose doc={id} count={cards.length} />
+      <VoiceNeedsGemma doc={id} />
       <Transcript doc={id} />
       <Writing doc={id} suggested={suggestions.length} />
 
@@ -118,13 +120,26 @@ function Suggestion({ pending: p, editing, setEditing }: { pending: Extract<Pend
   )
 }
 
+/** From the first word on, since finding out only after a long talk would be a disappointment. */
+function VoiceNeedsGemma({ doc }: { doc: string }) {
+  const d = useStore(dictation), waiting = useStore(deck).passages.some(p => p.doc === doc)
+  return waiting || (d.doc === doc && d.status !== "off") ? <NeedsGemma place="cards" /> : null
+}
+
 /** What is being said, for as long as it matters. */
 function Transcript({ doc }: { doc: string }) {
   const d = useStore(dictation), e = useStore(ears)
   const section = useRef<HTMLElement>(null), box = useRef<HTMLDivElement>(null)
   const here = d.doc === doc, words = here && (d.sent || d.settled || d.draft)
-  useLayoutEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [d.settled, d.draft])
   const live = here && d.status !== "off"
+  const height = useRef(0)
+  useLayoutEffect(() => {
+    if (!box.current) return
+    box.current.scrollTop = box.current.scrollHeight
+    // Each new line is brought out from behind the bar, but only then, so that you can look elsewhere while you talk.
+    if (live && box.current.clientHeight > height.current) section.current!.scrollIntoView({ block: "nearest" })
+    height.current = box.current.clientHeight
+  }, [d.settled, d.draft, live])
   useLayoutEffect(() => { if (live) section.current!.scrollIntoView({ block: "nearest" }) }, [live, !words])
   return (
     <section ref={section} className="dictate" aria-label="Dictate">
@@ -217,10 +232,8 @@ function Writing({ doc, suggested }: { doc: string; suggested: number }) {
   let line
   if (w.error) line = <>{w.error} <button onClick={retryWriting}>Try again</button> or <button onClick={() => discardPassages(doc)}>discard them</button></>
   else if (g.status === "ready") line = <span className="pulse">Writing cards</span>
-  else if (g.status === "failed") line = <>{waiting} waiting. {g.reason} <button onClick={loadGemma}>Try again</button></>
-  else if (g.status === "absent") line = <>{waiting} waiting for the language model. <button onClick={loadGemma}>Download it once, {MODEL_GB} GB</button></>
   else if (g.status === "unsupported") line = <>{waiting} saved, but this browser can't turn {passages.length === 1 ? "it" : "them"} into cards. <button onClick={() => writeByHand(doc)}>Write them by hand</button></>
-  else line = <>{waiting} waiting for the language model.</>
+  else line = <>{waiting} waiting for Gemma.</>
   return <p className="writing" role="status">{line}</p>
 }
 

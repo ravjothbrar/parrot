@@ -7,6 +7,7 @@ import { parts, type Item } from "../lib/cards"
 import { GRADE_NAMES, GRADES, nextDue, preview, queue, Rating, span, type Grade } from "../lib/schedule"
 import { useStore } from "../lib/store"
 import { Line } from "./CardView"
+import { NeedsGemma } from "./NeedsGemma"
 import { useKeepFocus } from "./focus"
 import { Scope } from "./Scope"
 
@@ -32,7 +33,7 @@ export function Practise() {
     const next = nextDue(cards, reviews)
     return <><Scope /><p className="question">{cards.length ? "Done for now." : "No cards here yet."}</p><p className="quiet">{next && `Next card in ${span(next - Date.now())}. `}<a href="#tutor">Talk it through with the tutor</a></p></>
   }
-  return <><Scope /><Review key={visit(item)} visit={visit(item)} item={item} left={left.length} /></>
+  return <><Scope /><NeedsGemma place="practise" /><Review key={visit(item)} visit={visit(item)} item={item} left={left.length} /></>
 }
 
 function Review({ item, left, visit }: { item: Item; left: number; visit: string }) {
